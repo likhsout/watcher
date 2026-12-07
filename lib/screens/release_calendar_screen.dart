@@ -16,6 +16,7 @@ import '../services/tmdb_service.dart';
 import '../widgets/ambient_background.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/poster_image.dart';
+import '../widgets/scallop_badge.dart';
 import 'discover_detail_screen.dart';
 import 'show_detail_screen.dart';
 
@@ -1717,17 +1718,11 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.event_available_rounded,
-                size: 44,
-                color: colors.primary,
-              ),
+            ScallopBadge(
+              icon: Icons.event_available_rounded,
+              color: colors.primary,
+              size: 76,
+              iconSize: 38,
             ),
             const SizedBox(height: 16),
             Text(

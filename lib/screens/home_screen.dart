@@ -14,7 +14,9 @@ import '../services/app_update_service.dart';
 import '../services/omdb_service.dart';
 import '../services/tmdb_service.dart';
 import '../utils/status_style.dart';
+import '../widgets/expressive_motion.dart';
 import '../widgets/glass_container.dart';
+import '../widgets/personalize_panel.dart';
 import '../widgets/poster_image.dart';
 import '../widgets/round_step_button.dart';
 import '../widgets/update_popup_dialog.dart';
@@ -1168,6 +1170,11 @@ class HomeScreenState extends State<HomeScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
+                        tooltip: 'Personalize',
+                        icon: const Icon(Icons.palette_outlined),
+                        onPressed: () => showPersonalizeSheet(context),
+                      ),
+                      IconButton(
                         tooltip: 'Release Calendar',
                         icon: const Icon(Icons.calendar_month_rounded),
                         onPressed: () => Navigator.push(
@@ -1226,9 +1233,14 @@ class HomeScreenState extends State<HomeScreen> {
                           separatorBuilder: (_, _) => const SizedBox(width: 8),
                           itemBuilder: (context, index) {
                             final category = _categories[index];
+                            final count = _showsForCategory(
+                              provider.allShows,
+                              category,
+                            ).length;
 
                             return _CategoryPill(
                               category: category,
+                              count: count,
                               selected: currentCatIndex == index,
                               onTap: () => _onCategorySelected(index),
                             );
@@ -1340,7 +1352,7 @@ class HomeScreenState extends State<HomeScreen> {
                                         16,
                                         6,
                                         16,
-                                        100,
+                                        124,
                                       ),
                                       itemCount: categoryShows.length,
                                       itemBuilder: (context, index) {
@@ -1436,26 +1448,43 @@ class _GlassSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
-    return GlassContainer(
-      borderRadius: 24,
-      opacity: 0.15,
-      borderColor: isFocused ? colors.primary.withValues(alpha: 0.6) : null,
-      boxShadow: [
-        BoxShadow(
+    return AnimatedContainer(
+      duration: ExpressiveMotion.duration(
+        context,
+        const Duration(milliseconds: 180),
+      ),
+      curve: ExpressiveMotion.standardCurve,
+      decoration: BoxDecoration(
+        color: isDark
+            ? colors.surfaceContainerHigh
+            : colors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(
           color: isFocused
-              ? colors.primary.withValues(alpha: 0.2)
-              : Colors.black.withValues(alpha: 0.04),
-          blurRadius: isFocused ? 20 : 12,
-          spreadRadius: isFocused ? 2 : 0,
+              ? colors.primary.withValues(alpha: 0.70)
+              : colors.outlineVariant.withValues(alpha: 0.30),
+          width: isFocused ? 1.5 : 1,
         ),
-      ],
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: isFocused
+                ? colors.primary.withValues(alpha: 0.16)
+                : Colors.black.withValues(alpha: isDark ? 0.18 : 0.04),
+            blurRadius: isFocused ? 18 : 10,
+            spreadRadius: isFocused ? 1 : 0,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
       child: SizedBox(
-        height: 48,
+        height: 50,
         child: Row(
           children: <Widget>[
-            const SizedBox(width: 14),
+            const SizedBox(width: 16),
 
             Icon(
               Icons.search_rounded,
@@ -1485,23 +1514,31 @@ class _GlassSearchBar extends StatelessWidget {
               ),
             ),
 
-            if (controller.text.isNotEmpty && !loading)
-              IconButton(
-                tooltip: 'Clear',
-                iconSize: 20,
-                onPressed: onClear,
-                icon: const Icon(Icons.close_rounded),
+            AnimatedSwitcher(
+              duration: ExpressiveMotion.duration(
+                context,
+                const Duration(milliseconds: 180),
               ),
-
-            if (loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 10),
-                child: SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
+              child: loading
+                  ? const Padding(
+                      key: ValueKey<String>('loading'),
+                      padding: EdgeInsets.symmetric(horizontal: 10),
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : controller.text.isNotEmpty
+                  ? IconButton(
+                      key: const ValueKey<String>('clear'),
+                      tooltip: 'Clear',
+                      iconSize: 20,
+                      onPressed: onClear,
+                      icon: const Icon(Icons.close_rounded),
+                    )
+                  : const SizedBox.shrink(key: ValueKey<String>('empty')),
+            ),
 
             Padding(
               padding: const EdgeInsets.only(right: 6),
@@ -1593,13 +1630,13 @@ class _OnlineSearchPanel extends StatelessWidget {
     final provider = context.watch<ShowProvider>();
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(24),
       child: Container(
         decoration: BoxDecoration(
           color: isDark
-              ? const Color(0xFF0F172A).withValues(alpha: 0.85)
-              : Colors.white.withValues(alpha: 0.82),
-          borderRadius: BorderRadius.circular(20),
+              ? const Color(0xFF0F172A).withValues(alpha: 0.90)
+              : Colors.white.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: isDark
                 ? Colors.white.withValues(alpha: 0.18)
@@ -1813,67 +1850,106 @@ class _OnlineSearchPanel extends StatelessWidget {
 
 class _CategoryPill extends StatelessWidget {
   final String category;
-
+  final int count;
   final bool selected;
-
   final VoidCallback onTap;
 
   const _CategoryPill({
     required this.category,
+    required this.count,
     required this.selected,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     final color = StatusStyle.color(category);
+    final double chipRadius = selected ? 100 : 14;
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(22),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected
-                  ? color.withValues(alpha: isDark ? 0.28 : 0.20)
-                  : isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : Colors.black.withValues(alpha: 0.04),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: selected
-                    ? color.withValues(alpha: 0.85)
-                    : isDark
-                    ? Colors.white.withValues(alpha: 0.18)
-                    : Colors.black.withValues(alpha: 0.12),
-                width: selected ? 1.5 : 1,
+    return ExpressivePressable(
+      pressedScale: 0.96,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(chipRadius),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(chipRadius),
+            child: AnimatedContainer(
+              duration: ExpressiveMotion.duration(
+                context,
+                const Duration(milliseconds: 220),
               ),
-              boxShadow: selected
-                  ? [
-                      BoxShadow(
-                        color: color.withValues(alpha: 0.30),
-                        blurRadius: 12,
-                        spreadRadius: 1,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Text(
-              category,
-              style: TextStyle(
+              curve: ExpressiveMotion.standardCurve,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
                 color: selected
-                    ? color
-                    : Theme.of(context).colorScheme.onSurface,
-                fontSize: 13.5,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    ? color.withValues(alpha: isDark ? 0.28 : 0.18)
+                    : scheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(chipRadius),
+                border: Border.all(
+                  color: selected
+                      ? color.withValues(alpha: 0.85)
+                      : scheme.outlineVariant.withValues(alpha: 0.30),
+                  width: selected ? 1.5 : 1,
+                ),
+                boxShadow: selected
+                    ? <BoxShadow>[
+                        BoxShadow(
+                          color: color.withValues(alpha: 0.22),
+                          blurRadius: 10,
+                          spreadRadius: 0.5,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    category,
+                    style: TextStyle(
+                      color: selected ? color : scheme.onSurface,
+                      fontSize: 13,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 1.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? color.withValues(alpha: isDark ? 0.30 : 0.20)
+                          : scheme.onSurface.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(100),
+                    ),
+                    child: AnimatedSwitcher(
+                      duration: ExpressiveMotion.duration(
+                        context,
+                        const Duration(milliseconds: 180),
+                      ),
+                      child: Text(
+                        '$count',
+                        key: ValueKey<int>(count),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                          color: selected ? color : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -1908,14 +1984,6 @@ class _ShowRow extends StatefulWidget {
 }
 
 class _ShowRowState extends State<_ShowRow> {
-  double _scale = 1.0;
-
-  void _onTapDown(TapDownDetails details) => setState(() => _scale = 0.98);
-
-  void _onTapUp(TapUpDetails details) => setState(() => _scale = 1.0);
-
-  void _onTapCancel() => setState(() => _scale = 1.0);
-
   String _formatMovieRuntime(int minutes) {
     if (minutes <= 0) {
       return '';
@@ -2045,18 +2113,12 @@ class _ShowRowState extends State<_ShowRow> {
         ? 'S${show.currentSeason} • EP${show.currentEpisode} / $displayLimit'
         : 'S${show.currentSeason} • EP${show.currentEpisode}';
 
-    return AnimatedScale(
-      scale: _scale,
-      duration: const Duration(milliseconds: 120),
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: GestureDetector(
-          onTapDown: _onTapDown,
-          onTapUp: _onTapUp,
-          onTapCancel: _onTapCancel,
-          onLongPress: widget.onDelete,
-          child: GlassContainer(
-            borderRadius: 16,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: GestureDetector(
+        onLongPress: widget.onDelete,
+        child: GlassContainer(
+          borderRadius: 22,
             padding: const EdgeInsets.all(10),
             onTap: widget.onOpen,
             child: SizedBox(
@@ -2265,32 +2327,65 @@ class _ShowRowState extends State<_ShowRow> {
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
                               SizedBox(
-                                width: 56,
+                                width: 64,
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
-                                  child: LinearProgressIndicator(
-                                    value: progress ?? 0.0,
-                                    minHeight: 3.5,
-                                    color: Theme.of(
+                                  child: TweenAnimationBuilder<double>(
+                                    tween: Tween<double>(end: progress ?? 0.0),
+                                    duration: ExpressiveMotion.duration(
                                       context,
-                                    ).colorScheme.primary,
-                                    backgroundColor: Theme.of(
-                                      context,
-                                    ).colorScheme.primary.withValues(alpha: 0.18),
+                                      const Duration(milliseconds: 260),
+                                    ),
+                                    curve: ExpressiveMotion.standardCurve,
+                                    builder: (context, value, _) {
+                                      return LinearProgressIndicator(
+                                        value: value,
+                                        minHeight: 4,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.primary,
+                                        backgroundColor: Theme.of(context)
+                                            .colorScheme
+                                            .primary
+                                            .withValues(alpha: 0.18),
+                                      );
+                                    },
                                   ),
                                 ),
                               ),
 
                               const SizedBox(height: 3),
 
-                              Text(
-                                epText,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                              AnimatedSwitcher(
+                                duration: ExpressiveMotion.duration(
+                                  context,
+                                  const Duration(milliseconds: 180),
+                                ),
+                                transitionBuilder: (child, anim) {
+                                  return FadeTransition(
+                                    opacity: anim,
+                                    child: SlideTransition(
+                                      position: Tween<Offset>(
+                                        begin: const Offset(0, 0.25),
+                                        end: Offset.zero,
+                                      ).animate(anim),
+                                      child: child,
+                                    ),
+                                  );
+                                },
+                                child: Text(
+                                  epText,
+                                  key: ValueKey<String>(epText),
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    fontFeatures: const <FontFeature>[
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
                             ],
@@ -2337,7 +2432,6 @@ class _ShowRowState extends State<_ShowRow> {
             ),
           ),
         ),
-      ),
     );
   }
 }

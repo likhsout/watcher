@@ -6,6 +6,7 @@ import '../models/changelog_item.dart';
 import '../services/app_update_service.dart';
 import '../widgets/ambient_background.dart';
 import '../widgets/glass_container.dart';
+import '../widgets/scallop_badge.dart';
 import '../widgets/update_checker_modal.dart';
 
 class GithubInfoScreen extends StatefulWidget {
@@ -777,21 +778,18 @@ class _ActionTile extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return GlassContainer(
-      borderRadius: 18,
+      borderRadius: 22,
       opacity: 0.08,
       onTap: onTap,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, size: 18, color: accent),
+          ScallopBadge(
+            icon: icon,
+            color: accent,
+            size: 38,
+            iconSize: 18,
           ),
           const SizedBox(height: 10),
           Text(

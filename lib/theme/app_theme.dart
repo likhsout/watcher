@@ -1,5 +1,7 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../providers/settings_provider.dart';
+import '../widgets/app_backdrop.dart';
 
 class AppTheme {
   static Color getSeedColor(AppPalette palette) {
@@ -98,31 +100,62 @@ class AppTheme {
   static ThemeData light({
     ColorScheme? scheme,
     AppPalette palette = AppPalette.defaultBlue,
+    AppBackdrop backdrop = AppBackdrop.mist,
   }) {
     final seed = getSeedColor(palette);
     final colors =
         scheme ??
         ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.light);
-    return _build(colors, const Color(0xFFF8FAFC));
+    return _build(colors, backdrop: backdrop);
   }
 
   static ThemeData dark({
     ColorScheme? scheme,
     AppPalette palette = AppPalette.defaultBlue,
+    AppBackdrop backdrop = AppBackdrop.mist,
   }) {
     final seed = getSeedColor(palette);
     final colors =
         scheme ??
         ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark);
     final isOled = palette == AppPalette.midnightOled && scheme == null;
-    return _build(colors, isOled ? Colors.black : const Color(0xFF0F172A));
+    return _build(colors, backdrop: backdrop, isOled: isOled);
   }
 
-  static ThemeData _build(ColorScheme colors, Color scaffoldBackground) {
+  static ThemeData _build(
+    ColorScheme colors, {
+    required AppBackdrop backdrop,
+    bool isOled = false,
+  }) {
+    final isDark = colors.brightness == Brightness.dark;
+    final sheetBg = isDark ? const Color(0xFF151C2C) : Colors.white;
+
     return ThemeData(
       useMaterial3: true,
       colorScheme: colors,
-      scaffoldBackgroundColor: scaffoldBackground,
+      scaffoldBackgroundColor: Colors.transparent,
+      extensions: <ThemeExtension<dynamic>>[
+        AppBackdropTheme(backdrop: backdrop, isOled: isOled),
+      ],
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: <TargetPlatform, PageTransitionsBuilder>{
+          TargetPlatform.android: _BackdropPageTransitionsBuilder(
+            delegate: ZoomPageTransitionsBuilder(),
+          ),
+          TargetPlatform.iOS: _BackdropPageTransitionsBuilder(
+            delegate: CupertinoPageTransitionsBuilder(),
+          ),
+          TargetPlatform.macOS: _BackdropPageTransitionsBuilder(
+            delegate: CupertinoPageTransitionsBuilder(),
+          ),
+          TargetPlatform.linux: _BackdropPageTransitionsBuilder(
+            delegate: ZoomPageTransitionsBuilder(),
+          ),
+          TargetPlatform.windows: _BackdropPageTransitionsBuilder(
+            delegate: ZoomPageTransitionsBuilder(),
+          ),
+        },
+      ),
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -138,7 +171,49 @@ class AppTheme {
       cardTheme: CardThemeData(
         elevation: 0,
         color: colors.surfaceContainerLow,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+      ),
+      textTheme: TextTheme(
+        headlineMedium: TextStyle(
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.6,
+          color: colors.onSurface,
+        ),
+        titleLarge: TextStyle(
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.4,
+          color: colors.onSurface,
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          shape: const StadiumBorder(),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          shape: const StadiumBorder(),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        shape: const StadiumBorder(),
+        side: BorderSide(
+          color: colors.outlineVariant.withValues(alpha: 0.30),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: sheetBg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: sheetBg,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -168,6 +243,29 @@ class AppTheme {
       dividerTheme: DividerThemeData(
         color: colors.outlineVariant.withValues(alpha: .3),
       ),
+    );
+  }
+}
+
+class _BackdropPageTransitionsBuilder extends PageTransitionsBuilder {
+  final PageTransitionsBuilder delegate;
+
+  const _BackdropPageTransitionsBuilder({required this.delegate});
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return delegate.buildTransitions<T>(
+      route,
+      context,
+      animation,
+      secondaryAnimation,
+      AppBackdropBackground(child: child),
     );
   }
 }

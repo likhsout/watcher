@@ -2,10 +2,25 @@
 
 All notable changes to the Watcher application are documented in this file.
 
+## [4.4.0] - 2026-12-07
+
+### Added
+- **Material 3 Expressive Redesign**: Replaced glassmorphic overlays with tonal Material 3 surfaces, interactive press-scale and corner-radius morphing, and reduced-motion-safe subtle animations.
+- **Selectable Gradient Backdrops**: Added `Plain`, `Mist`, `Sky Mist`, `Lavender`, and `Ocean Dusk` backdrops (with dark-mode variants) painted per-route to eliminate transition bleed.
+- **Floating Pill Dock & Scalloped Badges**: Added `FloatingNavDock` with spring pill highlight and haptics, 8-lobe `ScallopBadge` icons, `SectionHeader` pills, and 3 Settings gradient shortcut tiles (`Release Calendar`, `Data & Backup`, `GitHub Info`).
+- **Unified Personalize Sheet**: Accessible directly from the Home header palette button and `Settings → Appearance` with Theme Mode pills, Dynamic Color toggle, 13 circular accent palettes, and Backdrop previews.
+- **Live Category Count Badges**: Home category filter chips now morph on selection and show live title counts with tabular numerals.
+
+### Fixed
+- Fixed Discover search screen rendering a black background when opened from the Discover search button.
+- Eliminated double press-scale and scroll-recycle progress bar jitter on Home show cards.
+
+---
+
 ## [4.3.4] - 2026-11-30
 
 ### Changed / Fixed
-- **Updated Repository & Profile Links**: Pointed in-app update checker, raw GitHub fallback endpoints, and GitHub & Developer Info screen to `likhsisout/watcher`.
+- **Updated Repository & Profile Links**: Pointed in-app update checker, raw GitHub fallback endpoints, and GitHub & Developer Info screen to `likhsout/watcher`.
 
 ---
 
@@ -56,7 +71,7 @@ All notable changes to the Watcher application are documented in this file.
 
 ### Added
 - **In-App GitHub Update Checker**: Interactive modal with GitHub Releases integration, dual-tier fallback to bypass API rate limits, version comparison, and direct APK download.
-- **Dedicated GitHub & Developer Info Screen**: Developer profile (@likhsisout), live repository stats (stars, forks, open issues), quick links (releases, issues, changelog), and complete tech stack details.
+- **Dedicated GitHub & Developer Info Screen**: Developer profile (@likhsout), live repository stats (stars, forks, open issues), quick links (releases, issues, changelog), and complete tech stack details.
 - **Settings Integration**: Quick-action navigation pills in Watcher Info card for **Release Notes**, **Check Update**, and **GitHub Info**.
 
 ### Changed / Improved

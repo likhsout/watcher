@@ -9,6 +9,8 @@ import '../providers/show_provider.dart';
 import '../services/omdb_service.dart';
 import '../services/tmdb_service.dart';
 import '../utils/status_style.dart';
+import '../widgets/app_backdrop.dart';
+import '../widgets/expressive_motion.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/poster_image.dart';
 import 'discover_detail_screen.dart';
@@ -1301,7 +1303,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                             child: Padding(
                               padding: const EdgeInsets.only(bottom: 12),
                               child: GlassContainer(
-                                borderRadius: 16,
+                                borderRadius: 22,
                                 padding: const EdgeInsets.all(10),
 
                                 // ============================
@@ -1627,66 +1629,69 @@ class _MainCategoryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
+    final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    final double radius = selected ? 24 : 14;
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOutCubic,
-            height: 46,
-            padding: const EdgeInsets.symmetric(horizontal: 5),
-            decoration: BoxDecoration(
-              color: selected
-                  ? color.withValues(alpha: isDark ? 0.26 : 0.18)
-                  : isDark
-                  ? Colors.white.withValues(alpha: 0.07)
-                  : Colors.black.withValues(alpha: 0.035),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: selected
-                    ? color.withValues(alpha: 0.78)
-                    : isDark
-                    ? Colors.white.withValues(alpha: 0.14)
-                    : Colors.black.withValues(alpha: 0.09),
-                width: selected ? 1.3 : 1,
+    return ExpressivePressable(
+      pressedScale: 0.96,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(radius),
+            child: AnimatedContainer(
+              duration: ExpressiveMotion.duration(
+                context,
+                const Duration(milliseconds: 220),
               ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Icon(
-                      icon,
-                      size: 15,
-                      color: selected
-                          ? color
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      label,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: TextStyle(
-                        fontSize: 11.2,
-                        fontWeight: selected
-                            ? FontWeight.w800
-                            : FontWeight.w600,
-                        color: selected ? color : theme.colorScheme.onSurface,
+              curve: ExpressiveMotion.standardCurve,
+              height: 46,
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              decoration: BoxDecoration(
+                color: selected
+                    ? color.withValues(alpha: isDark ? 0.26 : 0.18)
+                    : scheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(radius),
+                border: Border.all(
+                  color: selected
+                      ? color.withValues(alpha: 0.78)
+                      : scheme.outlineVariant.withValues(alpha: 0.30),
+                  width: selected ? 1.3 : 1,
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.center,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        icon,
+                        size: 15,
+                        color: selected
+                            ? color
+                            : theme.colorScheme.onSurfaceVariant,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 4),
+                      Text(
+                        label,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          fontSize: 11.2,
+                          fontWeight: selected
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                          color: selected ? color : theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1719,54 +1724,57 @@ class _MediaFilterButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
+    final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    final double radius = selected ? 100 : 14;
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 170),
-            curve: Curves.easeOutCubic,
-            height: 36,
-            decoration: BoxDecoration(
-              color: selected
-                  ? color.withValues(alpha: isDark ? 0.24 : 0.16)
-                  : isDark
-                  ? Colors.white.withValues(alpha: 0.06)
-                  : Colors.black.withValues(alpha: 0.03),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: selected
-                    ? color.withValues(alpha: 0.72)
-                    : isDark
-                    ? Colors.white.withValues(alpha: 0.13)
-                    : Colors.black.withValues(alpha: 0.08),
-                width: selected ? 1.25 : 1,
+    return ExpressivePressable(
+      pressedScale: 0.96,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(radius),
+            child: AnimatedContainer(
+              duration: ExpressiveMotion.duration(
+                context,
+                const Duration(milliseconds: 220),
               ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Icon(
-                  icon,
-                  size: 15,
-                  color: selected ? color : theme.colorScheme.onSurfaceVariant,
+              curve: ExpressiveMotion.standardCurve,
+              height: 36,
+              decoration: BoxDecoration(
+                color: selected
+                    ? color.withValues(alpha: isDark ? 0.24 : 0.16)
+                    : scheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(radius),
+                border: Border.all(
+                  color: selected
+                      ? color.withValues(alpha: 0.72)
+                      : scheme.outlineVariant.withValues(alpha: 0.28),
+                  width: selected ? 1.25 : 1,
                 ),
-                const SizedBox(width: 5),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                    color: selected ? color : theme.colorScheme.onSurface,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Icon(
+                    icon,
+                    size: 15,
+                    color: selected ? color : theme.colorScheme.onSurfaceVariant,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 5),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      color: selected ? color : theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1782,6 +1790,29 @@ class _MediaFilterButton extends StatelessWidget {
 class _DiscoverScreenSearchDelegate extends SearchDelegate<TmdbDiscoverItem?> {
   _DiscoverScreenSearchDelegate()
     : super(searchFieldLabel: 'Search movie or series...');
+
+  @override
+  ThemeData appBarTheme(BuildContext context) {
+    final theme = Theme.of(context);
+    final ext = theme.extension<AppBackdropTheme>();
+    final backdrop = ext?.backdrop ?? AppBackdrop.mist;
+    final isOled = ext?.isOled ?? false;
+    final bg = backdrop.gradientColors(theme.brightness, isOled: isOled).first;
+
+    return theme.copyWith(
+      scaffoldBackgroundColor: bg,
+      appBarTheme: theme.appBarTheme.copyWith(
+        backgroundColor: bg,
+        surfaceTintColor: Colors.transparent,
+      ),
+      inputDecorationTheme: const InputDecorationTheme(
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        filled: false,
+      ),
+    );
+  }
 
   @override
   List<Widget>? buildActions(BuildContext context) {
@@ -1806,17 +1837,21 @@ class _DiscoverScreenSearchDelegate extends SearchDelegate<TmdbDiscoverItem?> {
 
   @override
   Widget buildResults(BuildContext context) {
-    return _DiscoverScreenSearchResults(
-      query: query,
-      onSelect: (item) => close(context, item),
+    return AppBackdropBackground(
+      child: _DiscoverScreenSearchResults(
+        query: query,
+        onSelect: (item) => close(context, item),
+      ),
     );
   }
 
   @override
   Widget buildSuggestions(BuildContext context) {
-    return _DiscoverScreenSearchResults(
-      query: query,
-      onSelect: (item) => close(context, item),
+    return AppBackdropBackground(
+      child: _DiscoverScreenSearchResults(
+        query: query,
+        onSelect: (item) => close(context, item),
+      ),
     );
   }
 }

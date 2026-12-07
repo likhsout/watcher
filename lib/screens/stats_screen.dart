@@ -4,7 +4,10 @@ import 'package:provider/provider.dart';
 import '../providers/show_provider.dart';
 import '../utils/status_style.dart';
 import '../widgets/ambient_background.dart';
+import '../widgets/expressive_motion.dart';
 import '../widgets/glass_container.dart';
+import '../widgets/scallop_badge.dart';
+import '../widgets/section_header.dart';
 
 class _BadgeInfo {
   final String id;
@@ -244,18 +247,17 @@ class StatsScreen extends StatelessWidget {
             const SizedBox(height: 16),
 
             // CURRENT ACHIEVEMENT HERO CARD
-            GlassContainer(
-              borderRadius: 18,
+            ExpressiveEntrance(
+              child: GlassContainer(
+                borderRadius: 24,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: topBadge.color.withValues(alpha: 0.18),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(topBadge.icon, color: topBadge.color, size: 26),
+                  ScallopBadge(
+                    icon: topBadge.icon,
+                    color: topBadge.color,
+                    size: 48,
+                    iconSize: 24,
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -312,82 +314,74 @@ class StatsScreen extends StatelessWidget {
                 ],
               ),
             ),
+            ),
             const SizedBox(height: 14),
 
             // KEY METRICS
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: _MetricCard(
-                    title: 'Total Tracked',
-                    value: '$totalCount',
-                    icon: Icons.video_library_rounded,
-                    color: primary,
+            ExpressiveEntrance(
+              offsetY: 14,
+              duration: const Duration(milliseconds: 300),
+              child: Column(
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: _MetricCard(
+                          title: 'Total Tracked',
+                          value: '$totalCount',
+                          icon: Icons.video_library_rounded,
+                          color: primary,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _MetricCard(
+                          title: 'EPs Watched',
+                          value: '$totalEpisodesWatched',
+                          icon: Icons.play_circle_fill_rounded,
+                          color: const Color(0xFF10B981),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _MetricCard(
-                    title: 'EPs Watched',
-                    value: '$totalEpisodesWatched',
-                    icon: Icons.play_circle_fill_rounded,
-                    color: const Color(0xFF10B981),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: _MetricCard(
+                          title: 'TV Series',
+                          value: '$seriesCount',
+                          icon: Icons.tv_rounded,
+                          color: const Color(0xFF2563EB),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _MetricCard(
+                          title: 'Movies',
+                          value: '$movieCount',
+                          icon: Icons.movie_rounded,
+                          color: const Color(0xFFD97706),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: _MetricCard(
-                    title: 'TV Series',
-                    value: '$seriesCount',
-                    icon: Icons.tv_rounded,
-                    color: const Color(0xFF2563EB),
+                  const SizedBox(height: 10),
+                  _MetricCard(
+                    title: 'Approx. Watch Time',
+                    value: '$totalHoursWatched Hours',
+                    icon: Icons.timer_rounded,
+                    color: const Color(0xFF8B5CF6),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _MetricCard(
-                    title: 'Movies',
-                    value: '$movieCount',
-                    icon: Icons.movie_rounded,
-                    color: const Color(0xFFD97706),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            _MetricCard(
-              title: 'Approx. Watch Time',
-              value: '$totalHoursWatched Hours',
-              icon: Icons.timer_rounded,
-              color: const Color(0xFF8B5CF6),
+                ],
+              ),
             ),
             const SizedBox(height: 24),
 
             // MILESTONE BADGES SECTION (FEATURE 6)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Milestone Badges',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: primary,
-                  ),
-                ),
-                Text(
-                  '${unlockedBadges.length} of ${badges.length}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+            SectionHeader(
+              title: 'Milestone Badges',
+              subtitle: '${unlockedBadges.length} of ${badges.length} unlocked',
             ),
             const SizedBox(height: 10),
             SizedBox(
@@ -405,18 +399,11 @@ class StatsScreen extends StatelessWidget {
             ),
 
             const SizedBox(height: 24),
-            Text(
-              'Watch Status Breakdown',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: primary,
-              ),
-            ),
+            const SectionHeader(title: 'Watch Status Breakdown'),
             const SizedBox(height: 10),
             GlassContainer(
               padding: const EdgeInsets.all(16),
-              borderRadius: 20,
+              borderRadius: 24,
               child: Column(
                 children: StatusStyle.statuses.map((status) {
                   final count = allShows
@@ -458,6 +445,9 @@ class StatsScreen extends StatelessWidget {
                                 '$count (${(percentage * 100).toStringAsFixed(0)}%)',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
+                                  fontFeatures: const <FontFeature>[
+                                    FontFeature.tabularFigures(),
+                                  ],
                                   color: Theme.of(
                                     context,
                                   ).colorScheme.onSurfaceVariant,
@@ -476,16 +466,32 @@ class StatsScreen extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               alignment: Alignment.centerLeft,
-                              child: FractionallySizedBox(
-                                widthFactor: percentage.clamp(0.0, 1.0),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: [color.withValues(alpha: 0.6), color],
-                                    ),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
+                              child: TweenAnimationBuilder<double>(
+                                tween: Tween<double>(
+                                  begin: 0.0,
+                                  end: percentage.clamp(0.0, 1.0),
                                 ),
+                                duration: ExpressiveMotion.duration(
+                                  context,
+                                  const Duration(milliseconds: 420),
+                                ),
+                                curve: ExpressiveMotion.standardCurve,
+                                builder: (context, value, _) {
+                                  return FractionallySizedBox(
+                                    widthFactor: value,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            color.withValues(alpha: 0.6),
+                                            color,
+                                          ],
+                                        ),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
                             ),
                           ),
@@ -497,17 +503,10 @@ class StatsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            Text(
-              'Quick Overview',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: primary,
-              ),
-            ),
+            const SectionHeader(title: 'Quick Overview'),
             const SizedBox(height: 10),
             GlassContainer(
-              borderRadius: 20,
+              borderRadius: 24,
               padding: const EdgeInsets.all(16),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -569,19 +568,11 @@ class _BadgeCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: isUnlocked
-                      ? badge.color.withValues(alpha: 0.2)
-                      : Colors.grey.withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  badge.icon,
-                  color: isUnlocked ? badge.color : Colors.grey,
-                  size: 20,
-                ),
+              ScallopBadge(
+                icon: badge.icon,
+                color: isUnlocked ? badge.color : Colors.grey,
+                size: 36,
+                iconSize: 18,
               ),
               Icon(
                 isUnlocked ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
@@ -667,18 +658,15 @@ class _MetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GlassContainer(
-      borderRadius: 18,
+      borderRadius: 22,
       padding: const EdgeInsets.all(14),
       child: Row(
         children: <Widget>[
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: color, size: 22),
+          ScallopBadge(
+            icon: icon,
+            color: color,
+            size: 42,
+            iconSize: 20,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -691,6 +679,7 @@ class _MetricCard extends StatelessWidget {
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                     height: 1.1,
+                    fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -733,6 +722,7 @@ class _QuickStatItem extends StatelessWidget {
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w800,
+            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
             color: color,
           ),
         ),

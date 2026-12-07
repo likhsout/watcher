@@ -13,6 +13,7 @@ import '../services/poster_cache_service.dart';
 import '../services/storage_service.dart';
 import '../widgets/ambient_background.dart';
 import '../widgets/glass_container.dart';
+import '../widgets/scallop_badge.dart';
 
 class DataBackupScreen extends StatefulWidget {
   const DataBackupScreen({super.key});
@@ -1113,7 +1114,7 @@ class _GoogleDriveSyncCard extends StatelessWidget {
     final connectedColor = connected ? const Color(0xFF16A34A) : colors.outline;
 
     return GlassContainer(
-      borderRadius: 20,
+      borderRadius: 24,
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 13),
       opacity: 0.1,
       child: Column(
@@ -1122,21 +1123,13 @@ class _GoogleDriveSyncCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: connectedColor.withValues(alpha: 0.11),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: connectedColor.withValues(alpha: 0.20)),
-                ),
-                child: Icon(
-                  connected
-                      ? Icons.cloud_done_rounded
-                      : Icons.cloud_off_rounded,
-                  size: 19,
-                  color: connectedColor,
-                ),
+              ScallopBadge(
+                icon: connected
+                    ? Icons.cloud_done_rounded
+                    : Icons.cloud_off_rounded,
+                color: connectedColor,
+                size: 38,
+                iconSize: 19,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -1492,19 +1485,11 @@ class _PosterCacheTile extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: primary.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: primary.withValues(alpha: 0.17)),
-                ),
-                child: Icon(
-                  Icons.photo_library_outlined,
-                  color: primary,
-                  size: 19,
-                ),
+              ScallopBadge(
+                icon: Icons.photo_library_outlined,
+                color: primary,
+                size: 38,
+                iconSize: 19,
               ),
 
               const SizedBox(width: 10),

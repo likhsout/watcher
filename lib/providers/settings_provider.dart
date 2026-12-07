@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/app_backdrop.dart';
+
 // ============================================================
 // APP PALETTE
 // ============================================================
@@ -38,6 +40,8 @@ class SettingsProvider with ChangeNotifier {
 
   static const String _keyGlassOpacity = 'glass_opacity';
 
+  static const String _keyBackdrop = 'app_backdrop';
+
   // ==========================================================
   // BACKUP HISTORY KEYS
   // ==========================================================
@@ -64,6 +68,8 @@ class SettingsProvider with ChangeNotifier {
 
   double _glassOpacity = defaultGlassOpacity;
 
+  AppBackdrop _selectedBackdrop = AppBackdrop.mist;
+
   DateTime? _lastBackupAt;
 
   DateTime? _lastRestoreAt;
@@ -87,6 +93,8 @@ class SettingsProvider with ChangeNotifier {
   AppPalette get selectedPalette => _selectedPalette;
 
   double get glassOpacity => _glassOpacity;
+
+  AppBackdrop get selectedBackdrop => _selectedBackdrop;
 
   DateTime? get lastBackupAt => _lastBackupAt;
 
@@ -132,6 +140,19 @@ class SettingsProvider with ChangeNotifier {
     // ========================================================
 
     _glassOpacity = prefs.getDouble(_keyGlassOpacity) ?? defaultGlassOpacity;
+
+    // ========================================================
+    // BACKDROP
+    // ========================================================
+
+    final backdropName = prefs.getString(_keyBackdrop);
+
+    if (backdropName != null && backdropName.isNotEmpty) {
+      _selectedBackdrop = AppBackdrop.values.firstWhere(
+        (item) => item.name == backdropName,
+        orElse: () => AppBackdrop.mist,
+      );
+    }
 
     // ========================================================
     // BACKUP HISTORY
@@ -232,6 +253,24 @@ class SettingsProvider with ChangeNotifier {
 
   Future<void> resetGlassOpacity() async {
     await setGlassOpacity(defaultGlassOpacity);
+  }
+
+  // ==========================================================
+  // APP BACKDROP
+  // ==========================================================
+
+  Future<void> setAppBackdrop(AppBackdrop backdrop) async {
+    if (_selectedBackdrop == backdrop) {
+      return;
+    }
+
+    _selectedBackdrop = backdrop;
+
+    notifyListeners();
+
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setString(_keyBackdrop, backdrop.name);
   }
 
   // ==========================================================

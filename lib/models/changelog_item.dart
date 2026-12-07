@@ -41,6 +41,45 @@ class ChangelogData {
     // =========================================================
     ChangelogItem(
       version: 'AUTO',
+      date: '07 Dec 2026',
+      newFeatures: [
+        'Material 3 Expressive UI/UX redesign with tonal surfaces, morphing chips, and subtle animations.',
+        'Selectable pastel gradient backdrops (Plain, Mist, Sky Mist, Lavender, Ocean Dusk) with dark-mode variants.',
+        'Floating pill bottom dock, 8-lobe scalloped badges, Settings shortcut tiles, and live category count badges.',
+        'Unified Personalize sheet accessible directly from the Home header and Settings → Appearance.',
+      ],
+      improvements: [
+        'Smoother episode progress bar and counter transitions on Home and Statistics cards.',
+        'Reduced-motion awareness across all expressive press and entrance animations.',
+      ],
+      bugFixes: [
+        'Fixed Discover search screen appearing black over transparent route backgrounds.',
+        'Eliminated double press-scale and scroll-recycle bar jitter on Home show cards.',
+      ],
+    ),
+    ChangelogItem(
+      version: '4.3.4',
+      date: '30 Nov 2026',
+      newFeatures: [],
+      improvements: [
+        'Updated in-app GitHub repository, release, and developer profile links to likhsout/watcher.',
+      ],
+      bugFixes: [],
+    ),
+    ChangelogItem(
+      version: '4.3.3',
+      date: '30 Nov 2026',
+      newFeatures: [
+        'TMDB search fallback on Home when OMDb returns no matches or fails.',
+        'In-panel manual add shortcut pre-filling your search query.',
+      ],
+      improvements: [],
+      bugFixes: [
+        'Guarded online search requests with a monotonic ID to prevent stale loading-state resets.',
+      ],
+    ),
+    ChangelogItem(
+      version: '4.3.2',
       date: '11 Sep 2026',
       newFeatures: [
         'Accurate Direct APK Downloads with exact build tag and asset URLs matching GitHub releases.',
@@ -81,7 +120,7 @@ class ChangelogData {
       date: '11 Sep 2026',
       newFeatures: [
         'Added in-app GitHub Update Checker with live release comparison and APK download.',
-        'Added dedicated GitHub & Developer Info Screen (@likhsisout) with live stats and quick links.',
+        'Added dedicated GitHub & Developer Info Screen (@likhsout) with live stats and quick links.',
         'Added quick action buttons in Settings for Release Notes, Check Update, and GitHub Info.',
       ],
       improvements: [

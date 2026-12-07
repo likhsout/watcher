@@ -7,11 +7,15 @@ import 'package:provider/provider.dart';
 import '../models/changelog_item.dart';
 import '../providers/settings_provider.dart';
 import '../providers/show_provider.dart';
+import '../widgets/expressive_motion.dart';
 import '../widgets/glass_container.dart';
+import '../widgets/scallop_badge.dart';
+import '../widgets/section_header.dart';
 import '../widgets/update_checker_modal.dart';
 import 'appearance_screen.dart';
 import 'data_backup_screen.dart';
 import 'github_info_screen.dart';
+import 'release_calendar_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -263,6 +267,55 @@ class _SettingsScreenState extends State<SettingsScreen> {
             style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
           ),
 
+          const SizedBox(height: 18),
+
+          ExpressiveEntrance(
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: _SettingsGradientTile(
+                    icon: Icons.calendar_month_rounded,
+                    label: 'Release Calendar',
+                    colors: const <Color>[Color(0xFF2563EB), Color(0xFF0EA5E9)],
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ReleaseCalendarScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _SettingsGradientTile(
+                    icon: Icons.cloud_sync_rounded,
+                    label: 'Data & Backup',
+                    colors: const <Color>[Color(0xFF0D9488), Color(0xFF14B8A6)],
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const DataBackupScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _SettingsGradientTile(
+                    icon: Icons.folder_special_rounded,
+                    label: 'GitHub Info',
+                    colors: const <Color>[Color(0xFF7C3AED), Color(0xFFA855F7)],
+                    onTap: _openGithubInfoScreen,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
           const SizedBox(height: 20),
 
           // ==================================================
@@ -451,7 +504,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           // ==================================================
           // APPEARANCE
           // ==================================================
-          const _SectionIntro(
+          const SectionHeader(
             title: 'Appearance',
             subtitle: 'Personalize how Watcher looks and feels.',
           ),
@@ -459,7 +512,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 10),
 
           GlassContainer(
-            borderRadius: 20,
+            borderRadius: 24,
             padding: const EdgeInsets.symmetric(vertical: 4),
             opacity: 0.09,
             child: _SettingsNavigationRow(
@@ -481,7 +534,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           // ==================================================
           // DATA & BACKUP
           // ==================================================
-          const _SectionIntro(
+          const SectionHeader(
             title: 'Data & Backup',
             subtitle: 'Protect and manage your local library.',
           ),
@@ -489,7 +542,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 10),
 
           GlassContainer(
-            borderRadius: 20,
+            borderRadius: 24,
             padding: const EdgeInsets.symmetric(vertical: 4),
             opacity: 0.09,
             child: _SettingsNavigationRow(
@@ -558,42 +611,77 @@ class _SettingsScreenState extends State<SettingsScreen> {
 }
 
 // ============================================================
-// SECTION INTRO
+// SETTINGS GRADIENT SHORTCUT TILE
 // ============================================================
 
-class _SectionIntro extends StatelessWidget {
-  final String title;
-  final String subtitle;
+class _SettingsGradientTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final List<Color> colors;
+  final VoidCallback onTap;
 
-  const _SectionIntro({required this.title, required this.subtitle});
+  const _SettingsGradientTile({
+    required this.icon,
+    required this.label,
+    required this.colors,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 15.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.1,
-              color: colors.onSurface,
+    return ExpressivePressable(
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(22),
+          child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: colors,
             ),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: colors.first.withValues(alpha: 0.28),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
-
-          const SizedBox(height: 2),
-
-          Text(
-            subtitle,
-            style: TextStyle(fontSize: 11.5, color: colors.onSurfaceVariant),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.22),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: Colors.white, size: 19),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
+    ),
     );
   }
 }
@@ -630,14 +718,11 @@ class _SettingsNavigationRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           child: Row(
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.11),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(icon, size: 20, color: accent),
+              ScallopBadge(
+                icon: icon,
+                color: accent,
+                size: 44,
+                iconSize: 20,
               ),
 
               const SizedBox(width: 12),

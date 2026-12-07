@@ -230,7 +230,7 @@ class GithubRepoStats {
 }
 
 class AppUpdateService {
-  static const String repoOwner = 'likhsisout';
+  static const String repoOwner = 'likhsout';
   static const String repoName = 'watcher';
   static const String repoFullName = '$repoOwner/$repoName';
 

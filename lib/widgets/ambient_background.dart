@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_backdrop.dart';
+
 class AmbientBackground extends StatelessWidget {
   final Widget child;
 
@@ -7,36 +9,6 @@ class AmbientBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primary = Theme.of(context).colorScheme.primary;
-    final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
-
-    return Stack(
-      children: <Widget>[
-        Positioned.fill(child: Container(color: scaffoldBg)),
-        Positioned.fill(
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? <Color>[
-                        primary.withValues(alpha: 0.12),
-                        Colors.transparent,
-                        primary.withValues(alpha: 0.05),
-                      ]
-                    : <Color>[
-                        primary.withValues(alpha: 0.08),
-                        Colors.transparent,
-                        primary.withValues(alpha: 0.04),
-                      ],
-              ),
-            ),
-          ),
-        ),
-        child,
-      ],
-    );
+    return AppBackdropBackground(child: child);
   }
 }

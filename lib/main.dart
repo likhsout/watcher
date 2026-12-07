@@ -19,6 +19,7 @@ import 'services/notification_service.dart';
 import 'services/tmdb_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/ambient_background.dart';
+import 'widgets/floating_nav_dock.dart';
 
 // ============================================================
 // MAIN
@@ -99,11 +100,13 @@ class WatcherApp extends StatelessWidget {
           theme: AppTheme.light(
             scheme: useDynamic ? lightDynamic : null,
             palette: settings.selectedPalette,
+            backdrop: settings.selectedBackdrop,
           ),
 
           darkTheme: AppTheme.dark(
             scheme: useDynamic ? darkDynamic : null,
             palette: settings.selectedPalette,
+            backdrop: settings.selectedBackdrop,
           ),
 
           themeMode: settings.themeMode,
@@ -471,71 +474,31 @@ class _MainNavigationState extends State<MainNavigation>
             children: _screens,
           ),
 
-          bottomNavigationBar: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-
-            child: Container(
-              height: 68,
-
-              decoration: BoxDecoration(
-                color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.85),
-
-                borderRadius: BorderRadius.circular(30),
-
-                border: Border.all(
-                  color: (isDark ? Colors.white : Colors.black).withValues(
-                    alpha: 0.12,
-                  ),
-                  width: 1,
-                ),
+          bottomNavigationBar: FloatingNavDock(
+            selectedIndex: _index,
+            onSelected: _onTabTapped,
+            items: const <FloatingNavDockItem>[
+              FloatingNavDockItem(
+                icon: Icons.movie_creation_outlined,
+                selectedIcon: Icons.movie_creation_rounded,
+                label: 'Home',
               ),
-
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-
-                children: <Widget>[
-                  _NavBarItem(
-                    icon: Icons.movie_creation_outlined,
-                    activeIcon: Icons.movie_creation_rounded,
-                    label: 'Home',
-                    selected: _index == 0,
-                    onTap: () {
-                      _onTabTapped(0);
-                    },
-                  ),
-
-                  _NavBarItem(
-                    icon: Icons.explore_outlined,
-                    activeIcon: Icons.explore_rounded,
-                    label: 'Discover',
-                    selected: _index == 1,
-                    onTap: () {
-                      _onTabTapped(1);
-                    },
-                  ),
-
-                  _NavBarItem(
-                    icon: Icons.bar_chart_outlined,
-                    activeIcon: Icons.bar_chart_rounded,
-                    label: 'Stats',
-                    selected: _index == 2,
-                    onTap: () {
-                      _onTabTapped(2);
-                    },
-                  ),
-
-                  _NavBarItem(
-                    icon: Icons.settings_outlined,
-                    activeIcon: Icons.settings_rounded,
-                    label: 'Settings',
-                    selected: _index == 3,
-                    onTap: () {
-                      _onTabTapped(3);
-                    },
-                  ),
-                ],
+              FloatingNavDockItem(
+                icon: Icons.explore_outlined,
+                selectedIcon: Icons.explore_rounded,
+                label: 'Discover',
               ),
-            ),
+              FloatingNavDockItem(
+                icon: Icons.bar_chart_outlined,
+                selectedIcon: Icons.bar_chart_rounded,
+                label: 'Stats',
+              ),
+              FloatingNavDockItem(
+                icon: Icons.settings_outlined,
+                selectedIcon: Icons.settings_rounded,
+                label: 'Settings',
+              ),
+            ],
           ),
         ),
       ),
@@ -835,93 +798,6 @@ class _BackupOnboardingSheetState extends State<_BackupOnboardingSheet> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-// ============================================================
-// NAV BAR ITEM
-// ============================================================
-
-class _NavBarItem extends StatelessWidget {
-  final IconData icon;
-
-  final IconData activeIcon;
-
-  final String label;
-
-  final bool selected;
-
-  final VoidCallback onTap;
-
-  const _NavBarItem({
-    required this.icon,
-    required this.activeIcon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    final activeColor = theme.colorScheme.primary;
-
-    return InkWell(
-      onTap: onTap,
-
-      borderRadius: BorderRadius.circular(20),
-
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-
-        curve: Curves.easeOutCubic,
-
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-
-        decoration: BoxDecoration(
-          color: selected ? activeColor.withValues(alpha: 0.2) : Colors.transparent,
-
-          borderRadius: BorderRadius.circular(20),
-
-          border: selected
-              ? Border.all(color: activeColor.withValues(alpha: 0.4), width: 1)
-              : null,
-        ),
-
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-
-          children: <Widget>[
-            Icon(
-              selected ? activeIcon : icon,
-
-              color: selected
-                  ? activeColor
-                  : theme.colorScheme.onSurfaceVariant,
-
-              size: 22,
-            ),
-
-            if (selected) ...<Widget>[
-              const SizedBox(width: 6),
-
-              Text(
-                label,
-
-                style: TextStyle(
-                  color: activeColor,
-
-                  fontWeight: FontWeight.w700,
-
-                  fontSize: 12.5,
-                ),
-              ),
-            ],
-          ],
         ),
       ),
     );
