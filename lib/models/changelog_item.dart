@@ -42,6 +42,18 @@ class ChangelogData {
     ChangelogItem(
       version: 'AUTO',
       date: '13 Dec 2026',
+      newFeatures: [
+        'Updates download and install inside Watcher: live progress, cancel anytime, then Android asks you to confirm. No more trip to the GitHub page.',
+        'Every update is verified before installing: same app, newer build, same signing key, and the checksum GitHub published.',
+      ],
+      improvements: [
+        'Release notes in the update dialogs are now laid out with section labels, bullets, and highlights instead of raw Markdown.',
+      ],
+      bugFixes: [],
+    ),
+    ChangelogItem(
+      version: '4.4.1',
+      date: '13 Dec 2026',
       newFeatures: [],
       improvements: [
         'Refined look on every screen: white cards with soft depth on a tinted page, with consistent shapes, type, and motion.',

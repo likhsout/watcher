@@ -2,6 +2,17 @@
 
 All notable changes to the Watcher application are documented in this file.
 
+## [4.4.2] - 2026-12-13
+
+### Added
+- **In-app updates**: Updates now download and install inside Watcher, with live progress and a cancel button; Android asks you to confirm. No more trip to the GitHub release page.
+- **Verified installs**: Before installing, Watcher checks the download is the same app, a newer build, signed with the same key, and matches the SHA-256 checksum GitHub publishes.
+
+### Improved
+- **Formatted release notes**: The update dialogs lay out release notes with section labels, bullets, bold highlights, and `code` chips instead of raw Markdown.
+
+---
+
 ## [4.4.1] - 2026-12-13
 
 ### Improved

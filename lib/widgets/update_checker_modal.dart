@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/app_update_service.dart';
+import 'release_notes_view.dart';
+import 'update_install_panel.dart';
 import 'expressive_shapes.dart';
 import 'expressive_sheet.dart';
 import '../theme/app_text.dart';
@@ -454,37 +456,16 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
               ),
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                child: Text(
-                  release.releaseNotes,
-                  style: TextStyle(
-                    fontSize: AppTextSize.small,
-                    height: 1.45,
-                    color: colors.onSurface,
-                  ),
-                ),
+                child: ReleaseNotesView(markdown: release.releaseNotes),
               ),
             ),
           ],
 
           const SizedBox(height: 20),
 
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: () => _launchUrl(release.directDownloadUrl),
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: const StadiumBorder(),
-              ),
-              icon: const Icon(Icons.download_rounded, size: 20),
-              label: Text(
-                'Download APK (${release.tagName})',
-                style: const TextStyle(
-                  fontSize: AppTextSize.body,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
+          UpdateInstallPanel(
+            release: release,
+            onOpenInBrowser: () => _launchUrl(release.directDownloadUrl),
           ),
           const SizedBox(height: 10),
           SizedBox(

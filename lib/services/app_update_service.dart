@@ -12,6 +12,9 @@ class AppReleaseInfo {
   final String? apkDownloadUrl;
   final String? apkName;
   final int? apkSize;
+
+  /// Lower-case hex SHA-256 of the APK as published by GitHub, if any.
+  final String? apkSha256;
   final int downloadCount;
   final bool isPrerelease;
 
@@ -25,6 +28,7 @@ class AppReleaseInfo {
     this.apkDownloadUrl,
     this.apkName,
     this.apkSize,
+    this.apkSha256,
     this.downloadCount = 0,
     this.isPrerelease = false,
   });
@@ -39,6 +43,7 @@ class AppReleaseInfo {
     String? apkUrl;
     String? apkFileName;
     int? apkByteSize;
+    String? apkDigest;
     int totalDownloads = 0;
 
     final assets = json['assets'] as List<dynamic>?;
@@ -53,6 +58,7 @@ class AppReleaseInfo {
             apkUrl = item['browser_download_url'] as String?;
             apkFileName = name;
             apkByteSize = (item['size'] as num?)?.toInt();
+            apkDigest = parseSha256Digest(item['digest'] as String?);
           }
         }
       }
@@ -78,10 +84,24 @@ class AppReleaseInfo {
       apkDownloadUrl: apkUrl,
       apkName: apkFileName,
       apkSize: apkByteSize,
+      apkSha256: apkDigest,
       downloadCount: totalDownloads,
       isPrerelease: (json['prerelease'] as bool?) ?? false,
     );
   }
+
+  /// Parses GitHub's asset digest (`sha256:<hex>`) to lower-case hex, or null.
+  static String? parseSha256Digest(String? digest) {
+    if (digest == null) return null;
+    final trimmed = digest.trim().toLowerCase();
+    if (!trimmed.startsWith('sha256:')) return null;
+    final hex = trimmed.substring('sha256:'.length);
+    return RegExp(r'^[0-9a-f]{64}$').hasMatch(hex) ? hex : null;
+  }
+
+  /// Whether the app can download and install this release itself.
+  bool get canInstallInApp =>
+      apkDownloadUrl != null && apkDownloadUrl!.isNotEmpty;
 
   /// Web release page URL on GitHub
   String get releasePageUrl {
