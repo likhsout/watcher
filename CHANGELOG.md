@@ -2,6 +2,22 @@
 
 All notable changes to the Watcher application are documented in this file.
 
+## [4.4.1] - 2026-12-13
+
+### Improved
+- **Refined Expressive Look**: Every screen now uses white cards with soft depth on a tinted page, with consistent shapes, type, and motion drawn from shared design tokens.
+- **Shared Empty & Error States**: Home, Discover, Release Calendar, and Person pages use one consistent empty/error layout.
+- **Reminder Time Zones**: Reminders keep the right local time even when the device time zone cannot be read by name (offset-matching fallback before UTC).
+
+### Changed
+- New installs start with the `Plain` backdrop.
+
+### Fixed
+- Watcher asks for notification permission again at start-up when reminders are scheduled but the permission was turned off.
+- Scheduled reminders are protected from being removed by release code shrinking (R8 keep rules).
+
+---
+
 ## [4.4.0] - 2026-12-07
 
 ### Added

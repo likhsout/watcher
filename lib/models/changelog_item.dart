@@ -41,6 +41,21 @@ class ChangelogData {
     // =========================================================
     ChangelogItem(
       version: 'AUTO',
+      date: '13 Dec 2026',
+      newFeatures: [],
+      improvements: [
+        'Refined look on every screen: white cards with soft depth on a tinted page, with consistent shapes, type, and motion.',
+        'Shared empty and error states across Home, Discover, Calendar, and Person pages.',
+        'Reminders keep the right local time even when the device time zone cannot be read by name.',
+        'New installs start with the Plain backdrop.',
+      ],
+      bugFixes: [
+        'Watcher now asks for notification permission again at start-up when reminders are scheduled but the permission was turned off.',
+        'Scheduled reminders are protected from being removed by release code shrinking.',
+      ],
+    ),
+    ChangelogItem(
+      version: '4.4.0',
       date: '07 Dec 2026',
       newFeatures: [
         'Material 3 Expressive UI/UX redesign with tonal surfaces, morphing chips, and subtle animations.',
