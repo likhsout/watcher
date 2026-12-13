@@ -5,9 +5,14 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../models/changelog_item.dart';
 import '../services/app_update_service.dart';
 import '../widgets/ambient_background.dart';
+import '../widgets/expressive_sheet.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/scallop_badge.dart';
+import '../widgets/section_header.dart';
 import '../widgets/update_checker_modal.dart';
+import '../theme/app_text.dart';
+import '../theme/app_shapes.dart';
+import '../theme/app_colors.dart';
 
 class GithubInfoScreen extends StatefulWidget {
   const GithubInfoScreen({super.key});
@@ -38,7 +43,9 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
           _buildNumber = info.buildNumber;
         });
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('GithubInfoScreen._loadAppInfo: $e');
+    }
   }
 
   Future<void> _loadStats() async {
@@ -64,140 +71,34 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('GithubInfoScreen._launchUrl: $e');
+    }
   }
 
   void _showChangelogModal() {
     final changelogs = ChangelogData.changelogsFor(_appVersion);
 
-    showModalBottomSheet(
+    showExpressiveModalSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) {
-        final theme = Theme.of(context);
-        final colors = theme.colorScheme;
-        final isDark = theme.brightness == Brightness.dark;
-        final primary = colors.primary;
-
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(30),
-            child: Container(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * 0.84,
-              ),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF0B1220).withValues(alpha: 0.92)
-                    : Colors.white.withValues(alpha: 0.92),
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.15)
-                      : Colors.black.withValues(alpha: 0.08),
-                  width: 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.12),
-                    blurRadius: 32,
-                    offset: const Offset(0, 14),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  const SizedBox(height: 10),
-                  Container(
-                    width: 38,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: colors.onSurface.withValues(alpha: 0.20),
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 16, 10, 14),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: primary.withValues(alpha: 0.13),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: primary.withValues(alpha: 0.20),
-                            ),
-                          ),
-                          child: Icon(
-                            Icons.auto_awesome_rounded,
-                            color: primary,
-                            size: 21,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'What\'s New',
-                                style: TextStyle(
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.3,
-                                  color: colors.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Release history and improvements',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Close',
-                          onPressed: () => Navigator.pop(context),
-                          icon: Icon(
-                            Icons.close_rounded,
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Divider(height: 1, color: colors.outline.withValues(alpha: 0.10)),
-                  Expanded(
-                    child: ListView.builder(
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                      itemCount: changelogs.length,
-                      itemBuilder: (context, index) {
-                        final item = changelogs[index];
-                        return _ReleaseTimelineTile(
-                          item: item,
-                          isLatest: index == 0,
-                          isLast: index == changelogs.length - 1,
-                          primary: primary,
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
+      title: "What's New",
+      subtitle: 'Release history and improvements',
+      maxHeightFraction: 0.84,
+      body: Builder(
+        builder: (sheetContext) {
+          final primary = Theme.of(sheetContext).colorScheme.primary;
+          return Column(
+            children: List<Widget>.generate(changelogs.length, (index) {
+              return _ReleaseTimelineTile(
+                item: changelogs[index],
+                isLatest: index == 0,
+                isLast: index == changelogs.length - 1,
+                primary: primary,
+              );
+            }),
+          );
+        },
+      ),
     );
   }
 
@@ -249,7 +150,7 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                 // DEVELOPER CARD
                 // ====================================================
                 GlassContainer(
-                  borderRadius: 24,
+                  borderRadius: AppShapes.card,
                   padding: const EdgeInsets.all(18),
                   opacity: 0.13,
                   borderColor: primary.withValues(alpha: 0.20),
@@ -263,32 +164,22 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                             height: 62,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                colors: [primary, Colors.purpleAccent],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: primary.withValues(alpha: 0.30),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
+                              color: colors.primaryContainer,
                             ),
                             padding: const EdgeInsets.all(2.5),
                             child: ClipOval(
                               child: Image.network(
                                 _stats.ownerAvatarUrl,
                                 fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => Container(
-                                  color: primary.withValues(alpha: 0.2),
-                                  child: Icon(
-                                    Icons.person_rounded,
-                                    size: 34,
-                                    color: primary,
-                                  ),
-                                ),
+                                errorBuilder: (context, error, stackTrace) =>
+                                    Container(
+                                      color: colors.primaryContainer,
+                                      child: Icon(
+                                        Icons.person_rounded,
+                                        size: 34,
+                                        color: colors.onPrimaryContainer,
+                                      ),
+                                    ),
                               ),
                             ),
                           ),
@@ -305,7 +196,7 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                                     Text(
                                       _stats.ownerName,
                                       style: const TextStyle(
-                                        fontSize: 18,
+                                        fontSize: AppTextSize.subtitle,
                                         fontWeight: FontWeight.w800,
                                         letterSpacing: -0.3,
                                       ),
@@ -313,24 +204,22 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                                     const SizedBox(width: 6),
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 7,
-                                        vertical: 2,
+                                        horizontal: 8,
+                                        vertical: 3,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: primary.withValues(alpha: 0.12),
-                                        borderRadius:
-                                            BorderRadius.circular(100),
-                                        border: Border.all(
-                                          color: primary.withValues(alpha: 0.3),
+                                        color: colors.primaryContainer,
+                                        borderRadius: BorderRadius.circular(
+                                          AppShapes.pill,
                                         ),
                                       ),
                                       child: Text(
                                         'DEV',
                                         style: TextStyle(
-                                          fontSize: 9,
+                                          fontSize: AppTextSize.micro,
                                           fontWeight: FontWeight.w900,
                                           letterSpacing: 0.5,
-                                          color: primary,
+                                          color: colors.onPrimaryContainer,
                                         ),
                                       ),
                                     ),
@@ -341,7 +230,7 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                                   _stats.ownerBio ??
                                       'Creator & Maintainer of Watcher',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: AppTextSize.small,
                                     color: colors.onSurfaceVariant,
                                   ),
                                 ),
@@ -357,16 +246,10 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton.icon(
-                          onPressed: () =>
-                              _launchUrl(_stats.ownerProfileUrl),
+                          onPressed: () => _launchUrl(_stats.ownerProfileUrl),
                           style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 11),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                            side: BorderSide(
-                              color: primary.withValues(alpha: 0.35),
-                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: const StadiumBorder(),
                           ),
                           icon: Icon(
                             Icons.code_rounded,
@@ -376,7 +259,7 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                           label: Text(
                             'Visit Developer GitHub Profile',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppTextSize.compact,
                               fontWeight: FontWeight.w700,
                               color: primary,
                             ),
@@ -393,7 +276,7 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                 // REPOSITORY OVERVIEW & STATS CARD
                 // ====================================================
                 GlassContainer(
-                  borderRadius: 24,
+                  borderRadius: AppShapes.card,
                   padding: const EdgeInsets.all(18),
                   opacity: 0.11,
                   child: Column(
@@ -406,7 +289,7 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                             height: 38,
                             decoration: BoxDecoration(
                               color: colors.onSurface.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(AppShapes.md),
                             ),
                             child: Icon(
                               Icons.folder_special_rounded,
@@ -422,7 +305,7 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                                 Text(
                                   AppUpdateService.repoFullName,
                                   style: const TextStyle(
-                                    fontSize: 15.5,
+                                    fontSize: AppTextSize.bodyLarge,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: -0.2,
                                   ),
@@ -431,7 +314,7 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                                 Text(
                                   'Public Open Source Repository',
                                   style: TextStyle(
-                                    fontSize: 11.5,
+                                    fontSize: AppTextSize.caption,
                                     color: colors.onSurfaceVariant,
                                   ),
                                 ),
@@ -446,7 +329,7 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                       Text(
                         _stats.description,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: AppTextSize.compact,
                           height: 1.42,
                           color: colors.onSurface.withValues(alpha: 0.9),
                         ),
@@ -461,45 +344,48 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                           vertical: 12,
                         ),
                         decoration: BoxDecoration(
-                          color: colors.onSurface.withValues(alpha: 0.035),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: colors.outline.withValues(alpha: 0.08),
-                          ),
+                          color: colors.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(AppShapes.row),
                         ),
                         child: Row(
                           children: [
                             Expanded(
                               child: _RepoStatItem(
                                 icon: Icons.star_rounded,
-                                iconColor: Colors.amber,
+                                iconColor: AppColors.tagGold,
                                 value: '${_stats.stars}',
                                 label: 'Stars',
                               ),
                             ),
-                            _DividerDot(color: colors.outline.withValues(alpha: 0.15)),
+                            _DividerDot(
+                              color: colors.outline.withValues(alpha: 0.15),
+                            ),
                             Expanded(
                               child: _RepoStatItem(
                                 icon: Icons.fork_right_rounded,
-                                iconColor: Colors.blueAccent,
+                                iconColor: AppColors.tagBlue,
                                 value: '${_stats.forks}',
                                 label: 'Forks',
                               ),
                             ),
-                            _DividerDot(color: colors.outline.withValues(alpha: 0.15)),
+                            _DividerDot(
+                              color: colors.outline.withValues(alpha: 0.15),
+                            ),
                             Expanded(
                               child: _RepoStatItem(
                                 icon: Icons.bug_report_rounded,
-                                iconColor: Colors.redAccent,
+                                iconColor: AppColors.tagRed,
                                 value: '${_stats.openIssues}',
                                 label: 'Issues',
                               ),
                             ),
-                            _DividerDot(color: colors.outline.withValues(alpha: 0.15)),
+                            _DividerDot(
+                              color: colors.outline.withValues(alpha: 0.15),
+                            ),
                             Expanded(
                               child: _RepoStatItem(
                                 icon: Icons.verified_outlined,
-                                iconColor: Colors.green,
+                                iconColor: AppColors.tagGreen,
                                 value: _stats.license ?? 'MIT',
                                 label: 'License',
                               ),
@@ -516,14 +402,9 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                 // ====================================================
                 // QUICK ACTIONS SECTION
                 // ====================================================
-                Text(
-                  'Quick Actions',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.1,
-                    color: colors.onSurface,
-                  ),
+                const SectionHeader(
+                  title: 'Quick Actions',
+                  padding: EdgeInsets.zero,
                 ),
                 const SizedBox(height: 10),
 
@@ -534,9 +415,8 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                         icon: Icons.open_in_browser_rounded,
                         title: 'Repository',
                         subtitle: 'View source code',
-                        accent: Colors.indigoAccent,
-                        onTap: () =>
-                            _launchUrl(AppUpdateService.githubRepoUrl),
+                        accent: AppColors.tagIndigoBright,
+                        onTap: () => _launchUrl(AppUpdateService.githubRepoUrl),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -545,9 +425,8 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                         icon: Icons.star_border_rounded,
                         title: 'Star Project',
                         subtitle: 'Support on GitHub',
-                        accent: Colors.amber,
-                        onTap: () =>
-                            _launchUrl(AppUpdateService.githubRepoUrl),
+                        accent: AppColors.tagGold,
+                        onTap: () => _launchUrl(AppUpdateService.githubRepoUrl),
                       ),
                     ),
                   ],
@@ -562,7 +441,7 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                         icon: Icons.download_for_offline_outlined,
                         title: 'Releases & APK',
                         subtitle: 'All version downloads',
-                        accent: Colors.teal,
+                        accent: AppColors.tagTeal,
                         onTap: () =>
                             _launchUrl(AppUpdateService.githubReleasesUrl),
                       ),
@@ -573,7 +452,7 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                         icon: Icons.feedback_outlined,
                         title: 'Report Issue',
                         subtitle: 'Suggest feature / bug',
-                        accent: Colors.deepOrangeAccent,
+                        accent: AppColors.tagDeepOrange,
                         onTap: () =>
                             _launchUrl(AppUpdateService.githubNewIssueUrl),
                       ),
@@ -606,7 +485,7 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                         icon: Icons.auto_awesome_rounded,
                         title: 'Release Notes',
                         subtitle: 'What\'s new history',
-                        accent: Colors.purpleAccent,
+                        accent: AppColors.tagPurple,
                         onTap: _showChangelogModal,
                       ),
                     ),
@@ -618,34 +497,43 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                 // ====================================================
                 // TECH STACK & ARCHITECTURE
                 // ====================================================
-                Text(
-                  'Tech Stack & Architecture',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.1,
-                    color: colors.onSurface,
-                  ),
+                const SectionHeader(
+                  title: 'Tech Stack & Architecture',
+                  padding: EdgeInsets.zero,
                 ),
                 const SizedBox(height: 10),
 
                 GlassContainer(
-                  borderRadius: 20,
+                  borderRadius: AppShapes.card,
                   padding: const EdgeInsets.all(16),
-                  opacity: 0.08,
                   child: Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: const [
                       _TechBadge(label: 'Flutter', icon: Icons.flutter_dash),
                       _TechBadge(label: 'Dart', icon: Icons.code_rounded),
-                      _TechBadge(label: 'Material 3', icon: Icons.palette_outlined),
+                      _TechBadge(
+                        label: 'Material 3',
+                        icon: Icons.palette_outlined,
+                      ),
                       _TechBadge(label: 'TMDB API', icon: Icons.movie_outlined),
                       _TechBadge(label: 'OMDb API', icon: Icons.search_rounded),
-                      _TechBadge(label: 'SQLite Storage', icon: Icons.storage_rounded),
-                      _TechBadge(label: 'Google Drive Sync', icon: Icons.cloud_sync_outlined),
-                      _TechBadge(label: 'Glassmorphism UI', icon: Icons.blur_on_rounded),
-                      _TechBadge(label: 'GitHub Actions CI', icon: Icons.rocket_launch_rounded),
+                      _TechBadge(
+                        label: 'SQLite Storage',
+                        icon: Icons.storage_rounded,
+                      ),
+                      _TechBadge(
+                        label: 'Google Drive Sync',
+                        icon: Icons.cloud_sync_outlined,
+                      ),
+                      _TechBadge(
+                        label: 'M3 Expressive UI',
+                        icon: Icons.auto_awesome_rounded,
+                      ),
+                      _TechBadge(
+                        label: 'GitHub Actions CI',
+                        icon: Icons.rocket_launch_rounded,
+                      ),
                     ],
                   ),
                 ),
@@ -656,7 +544,7 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                 // OPEN SOURCE NOTE
                 // ====================================================
                 GlassContainer(
-                  borderRadius: 20,
+                  borderRadius: AppShapes.row,
                   padding: const EdgeInsets.all(16),
                   opacity: 0.06,
                   child: Row(
@@ -665,12 +553,12 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: Colors.green.withValues(alpha: 0.12),
+                          color: AppColors.tagGreen.withValues(alpha: 0.12),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
                           Icons.favorite_rounded,
-                          color: Colors.green,
+                          color: AppColors.tagGreen,
                           size: 18,
                         ),
                       ),
@@ -679,7 +567,7 @@ class _GithubInfoScreenState extends State<GithubInfoScreen> {
                         child: Text(
                           'Watcher is an open-source, ad-free project. Contributions, feature requests, and feedback are always welcome!',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: AppTextSize.small,
                             height: 1.4,
                             color: colors.onSurfaceVariant,
                           ),
@@ -724,7 +612,7 @@ class _RepoStatItem extends StatelessWidget {
             Text(
               value,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: AppTextSize.compact,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -734,7 +622,7 @@ class _RepoStatItem extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-            fontSize: 10,
+            fontSize: AppTextSize.micro,
             color: colors.onSurfaceVariant,
           ),
         ),
@@ -750,11 +638,7 @@ class _DividerDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 1,
-      height: 24,
-      color: color,
-    );
+    return Container(width: 1, height: 24, color: color);
   }
 }
 
@@ -778,24 +662,19 @@ class _ActionTile extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return GlassContainer(
-      borderRadius: 22,
+      borderRadius: AppShapes.featureTile,
       opacity: 0.08,
       onTap: onTap,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ScallopBadge(
-            icon: icon,
-            color: accent,
-            size: 38,
-            iconSize: 18,
-          ),
+          ScallopBadge(icon: icon, color: accent, size: 38, iconSize: 18),
           const SizedBox(height: 10),
           Text(
             title,
             style: const TextStyle(
-              fontSize: 13.5,
+              fontSize: AppTextSize.compact,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -805,7 +684,7 @@ class _ActionTile extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: AppTextSize.caption,
               color: colors.onSurfaceVariant,
             ),
           ),
@@ -826,11 +705,10 @@ class _TechBadge extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: colors.onSurface.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colors.outline.withValues(alpha: 0.07)),
+        color: colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppShapes.pill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -840,7 +718,7 @@ class _TechBadge extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: AppTextSize.caption,
               fontWeight: FontWeight.w600,
               color: colors.onSurface,
             ),
@@ -886,13 +764,6 @@ class _ReleaseTimelineTile extends StatelessWidget {
                         ? primary
                         : colors.onSurfaceVariant.withValues(alpha: 0.35),
                     shape: BoxShape.circle,
-                    border: isLatest
-                        ? Border.all(
-                            color: primary.withValues(alpha: 0.22),
-                            width: 4,
-                            strokeAlign: BorderSide.strokeAlignOutside,
-                          )
-                        : null,
                   ),
                 ),
                 if (!isLast)
@@ -900,7 +771,7 @@ class _ReleaseTimelineTile extends StatelessWidget {
                     child: Container(
                       width: 1.2,
                       margin: const EdgeInsets.symmetric(vertical: 6),
-                      color: colors.outline.withValues(alpha: 0.14),
+                      color: colors.outlineVariant,
                     ),
                   ),
               ],
@@ -909,14 +780,13 @@ class _ReleaseTimelineTile extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 22),
-              child: GlassContainer(
-                borderRadius: 20,
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Container(
                 padding: const EdgeInsets.all(15),
-                opacity: isLatest ? 0.16 : 0.06,
-                borderColor: isLatest
-                    ? primary.withValues(alpha: 0.50)
-                    : colors.outline.withValues(alpha: 0.08),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(AppShapes.row),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -931,7 +801,7 @@ class _ReleaseTimelineTile extends StatelessWidget {
                               Text(
                                 item.version,
                                 style: TextStyle(
-                                  fontSize: 15.5,
+                                  fontSize: AppTextSize.bodyLarge,
                                   fontWeight: FontWeight.w800,
                                   color: isLatest ? primary : colors.onSurface,
                                 ),
@@ -939,23 +809,22 @@ class _ReleaseTimelineTile extends StatelessWidget {
                               if (isLatest)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
+                                    horizontal: 8,
                                     vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: primary.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(100),
-                                    border: Border.all(
-                                      color: primary.withValues(alpha: 0.35),
+                                    color: colors.primaryContainer,
+                                    borderRadius: BorderRadius.circular(
+                                      AppShapes.pill,
                                     ),
                                   ),
                                   child: Text(
                                     'LATEST',
                                     style: TextStyle(
-                                      fontSize: 8.5,
+                                      fontSize: AppTextSize.micro,
                                       letterSpacing: 0.5,
-                                      fontWeight: FontWeight.w900,
-                                      color: primary,
+                                      fontWeight: FontWeight.w800,
+                                      color: colors.onPrimaryContainer,
                                     ),
                                   ),
                                 ),
@@ -966,7 +835,7 @@ class _ReleaseTimelineTile extends StatelessWidget {
                         Text(
                           item.date,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: AppTextSize.caption,
                             fontWeight: FontWeight.w600,
                             color: colors.onSurfaceVariant,
                           ),
@@ -977,21 +846,21 @@ class _ReleaseTimelineTile extends StatelessWidget {
                       _ReleaseNotesSection(
                         title: 'New',
                         icon: Icons.add_rounded,
-                        color: Colors.green,
+                        color: AppColors.success(Theme.of(context).brightness),
                         items: item.newFeatures,
                       ),
                     if (item.improvements.isNotEmpty)
                       _ReleaseNotesSection(
                         title: 'Improved',
                         icon: Icons.trending_up_rounded,
-                        color: Colors.blueAccent,
+                        color: AppColors.info(Theme.of(context).brightness),
                         items: item.improvements,
                       ),
                     if (item.bugFixes.isNotEmpty)
                       _ReleaseNotesSection(
                         title: 'Fixed',
                         icon: Icons.build_circle_outlined,
-                        color: Colors.amber.shade800,
+                        color: AppColors.warning(Theme.of(context).brightness),
                         items: item.bugFixes,
                       ),
                   ],
@@ -1034,7 +903,7 @@ class _ReleaseNotesSection extends StatelessWidget {
                 height: 20,
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppShapes.groupInner),
                 ),
                 child: Icon(icon, size: 13, color: color),
               ),
@@ -1042,7 +911,7 @@ class _ReleaseNotesSection extends StatelessWidget {
               Text(
                 title,
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: AppTextSize.caption,
                   fontWeight: FontWeight.w800,
                   color: color,
                 ),
@@ -1072,7 +941,7 @@ class _ReleaseNotesSection extends StatelessWidget {
                     child: Text(
                       text,
                       style: TextStyle(
-                        fontSize: 12.3,
+                        fontSize: AppTextSize.small,
                         height: 1.38,
                         color: colors.onSurface,
                       ),

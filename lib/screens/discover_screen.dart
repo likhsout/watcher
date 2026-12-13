@@ -11,10 +11,16 @@ import '../services/tmdb_service.dart';
 import '../utils/status_style.dart';
 import '../widgets/app_backdrop.dart';
 import '../widgets/expressive_motion.dart';
+import '../widgets/expressive_shapes.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/poster_image.dart';
 import 'discover_detail_screen.dart';
 import 'show_detail_screen.dart';
+import '../theme/app_text.dart';
+import '../theme/app_shapes.dart';
+import '../theme/app_motion.dart';
+import '../theme/app_colors.dart';
+import '../widgets/expressive_empty_state.dart';
 
 // ============================================================
 // DISCOVER MAIN FILTER
@@ -467,7 +473,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     if (_pageController.hasClients) {
       _pageController.animateToPage(
         index,
-        duration: const Duration(milliseconds: 280),
+        duration: AppMotion.medium,
         curve: Curves.easeOutCubic,
       );
     }
@@ -557,16 +563,20 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   // MAIN CATEGORY COLOR
   // ==========================================================
 
-  Color _filterColor(DiscoverFilter filter) {
+  Color _filterColor(
+    DiscoverFilter filter,
+    Brightness brightness,
+    ColorScheme scheme,
+  ) {
     switch (filter) {
       case DiscoverFilter.trending:
-        return Colors.orangeAccent;
+        return AppColors.discoverTrending(brightness);
 
       case DiscoverFilter.nowPlaying:
-        return const Color(0xFF269CDE);
+        return scheme.primary;
 
       case DiscoverFilter.upcoming:
-        return const Color(0xFF9C28B4);
+        return scheme.tertiary;
     }
   }
 
@@ -578,7 +588,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     final painter = TextPainter(
       text: TextSpan(
         text: label,
-        style: const TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800),
+        style: const TextStyle(
+          fontFamily: 'Outfit',
+          fontSize: AppTextSize.caption,
+          fontWeight: FontWeight.w800,
+        ),
       ),
       textDirection: Directionality.of(context),
       maxLines: 1,
@@ -685,10 +699,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   // MEDIA COLOR
   // ==========================================================
 
-  Color _mediaColor(TmdbMediaType media) {
+  Color _mediaColor(TmdbMediaType media, Brightness brightness) {
     return media == TmdbMediaType.movie
-        ? const Color(0xFFFF7A45)
-        : const Color(0xFF7C5CFC);
+        ? AppColors.mediaMovie(brightness)
+        : AppColors.mediaSeries(brightness);
   }
 
   // ==========================================================
@@ -953,46 +967,26 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
         ),
-        padding: const EdgeInsets.fromLTRB(20, 70, 20, 140),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          70,
+          20,
+          MediaQuery.paddingOf(context).bottom + 120,
+        ),
         children: <Widget>[
           GlassContainer(
-            borderRadius: 20,
+            borderRadius: AppShapes.card,
             padding: const EdgeInsets.all(22),
-            child: Column(
-              children: <Widget>[
-                Icon(icon, size: 34, color: theme.colorScheme.primary),
-                const SizedBox(height: 12),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.4,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                FilledButton.tonalIcon(
-                  onPressed: () {
-                    _loadCombination(
-                      filter,
-                      _selectedMedia,
-                      forceRefresh: true,
-                    );
-                  },
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: const Text('Try Again'),
-                ),
-              ],
+            child: ExpressiveEmptyState(
+              icon: icon,
+              title: title,
+              message: message,
+              padding: EdgeInsets.zero,
+              actionLabel: 'Try Again',
+              actionIcon: Icons.refresh_rounded,
+              onAction: () {
+                _loadCombination(filter, _selectedMedia, forceRefresh: true);
+              },
             ),
           ),
         ],
@@ -1099,7 +1093,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                             label: _filterLabel(filter),
                             icon: _filterIcon(filter),
                             selected: _selectedIndex == index,
-                            color: _filterColor(filter),
+                            color: _filterColor(
+                              filter,
+                              theme.brightness,
+                              theme.colorScheme,
+                            ),
                             onTap: () {
                               _onCategorySelected(index);
                             },
@@ -1121,7 +1119,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           // MOVIES / SERIES
           // ==================================================
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 46),
+            padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Row(
               children: TmdbMediaType.values.map((media) {
                 return Expanded(
@@ -1131,7 +1129,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       label: _mediaLabel(media),
                       icon: _mediaIcon(media),
                       selected: _selectedMedia == media,
-                      color: _mediaColor(media),
+                      color: _mediaColor(media, theme.brightness),
                       onTap: () {
                         _onMediaSelected(media);
                       },
@@ -1247,7 +1245,12 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                           parent: BouncingScrollPhysics(),
                         ),
 
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 135),
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          8,
+                          16,
+                          MediaQuery.paddingOf(context).bottom + 115,
+                        ),
 
                         itemCount: items.length + (isLoadingMore ? 1 : 0),
 
@@ -1290,20 +1293,29 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                           final formattedDate = _formatDate(item.releaseDate);
 
                           final isSeries = item.mediaType == 'tv';
-
+                          final isDark = theme.brightness == Brightness.dark;
                           final badgeColor = isSeries
-                              ? const Color(0xFF7C5CFC)
-                              : const Color(0xFFFF7A45);
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.tertiary;
+                          final badgeBg = isSeries
+                              ? theme.colorScheme.primaryContainer
+                              : theme.colorScheme.tertiaryContainer;
+                          final badgeFg = isSeries
+                              ? theme.colorScheme.onPrimaryContainer
+                              : theme.colorScheme.onTertiaryContainer;
 
                           final libraryColor = existing != null
-                              ? StatusStyle.color(existing.status)
+                              ? StatusStyle.color(
+                                  existing.status,
+                                  theme.brightness,
+                                )
                               : theme.colorScheme.primary;
 
                           return RepaintBoundary(
                             child: Padding(
                               padding: const EdgeInsets.only(bottom: 12),
                               child: GlassContainer(
-                                borderRadius: 22,
+                                borderRadius: AppShapes.card,
                                 padding: const EdgeInsets.all(10),
 
                                 // ============================
@@ -1321,7 +1333,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                       url: item.posterUrl ?? '',
                                       width: 80,
                                       height: 118,
-                                      radius: 12,
+                                      radius: AppShapes.md,
                                     ),
 
                                     const SizedBox(width: 12),
@@ -1336,17 +1348,22 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                         children: <Widget>[
                                           Text(
                                             item.title,
-                                            maxLines: 1,
+                                            maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
-                                              fontSize: 15,
+                                              fontSize: AppTextSize.body,
                                               fontWeight: FontWeight.w700,
+                                              height: 1.2,
                                             ),
                                           ),
 
-                                          const SizedBox(height: 4),
+                                          const SizedBox(height: 5),
 
-                                          Row(
+                                          Wrap(
+                                            spacing: 6,
+                                            runSpacing: 4,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
                                             children: <Widget>[
                                               // =================
                                               // MOVIE / SERIES
@@ -1354,19 +1371,15 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                               Container(
                                                 padding:
                                                     const EdgeInsets.symmetric(
-                                                      horizontal: 7,
+                                                      horizontal: 8,
                                                       vertical: 3,
                                                     ),
                                                 decoration: BoxDecoration(
-                                                  color: badgeColor.withValues(
-                                                    alpha: 0.13,
-                                                  ),
+                                                  color: badgeBg,
                                                   borderRadius:
-                                                      BorderRadius.circular(9),
-                                                  border: Border.all(
-                                                    color: badgeColor
-                                                        .withValues(alpha: 0.30),
-                                                  ),
+                                                      BorderRadius.circular(
+                                                        AppShapes.pill,
+                                                      ),
                                                 ),
                                                 child: Row(
                                                   mainAxisSize:
@@ -1377,7 +1390,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                                           ? Icons.tv_rounded
                                                           : Icons.movie_rounded,
                                                       size: 12,
-                                                      color: badgeColor,
+                                                      color: badgeFg,
                                                     ),
                                                     const SizedBox(width: 4),
                                                     Text(
@@ -1385,10 +1398,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                                           ? 'Series'
                                                           : 'Movie',
                                                       style: TextStyle(
-                                                        fontSize: 10.5,
+                                                        fontSize:
+                                                            AppTextSize.micro,
                                                         fontWeight:
                                                             FontWeight.w700,
-                                                        color: badgeColor,
+                                                        color: badgeFg,
                                                       ),
                                                     ),
                                                   ],
@@ -1403,20 +1417,36 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
                                               if (item.voteAverage >
                                                   0) ...<Widget>[
-                                                const SizedBox(width: 8),
-                                                const Icon(
-                                                  Icons.star_rounded,
-                                                  size: 14,
-                                                  color: Colors.amber,
-                                                ),
-                                                const SizedBox(width: 2),
-                                                Text(
-                                                  item.voteAverage
-                                                      .toStringAsFixed(1),
-                                                  style: const TextStyle(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
+                                                Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: <Widget>[
+                                                    Icon(
+                                                      Icons.star_rounded,
+                                                      size: 14,
+                                                      color: isDark
+                                                          ? const Color(
+                                                              0xFFFBBF24,
+                                                            )
+                                                          : const Color(
+                                                              0xFFD97706,
+                                                            ),
+                                                    ),
+                                                    const SizedBox(width: 2),
+                                                    Text(
+                                                      item.voteAverage
+                                                          .toStringAsFixed(1),
+                                                      style: const TextStyle(
+                                                        fontSize:
+                                                            AppTextSize.small,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        fontFeatures: <FontFeature>[
+                                                          FontFeature.tabularFigures(),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ),
                                               ],
                                             ],
@@ -1431,11 +1461,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              fontSize: 11.5,
+                                              fontSize: AppTextSize.caption,
                                               color: theme
                                                   .colorScheme
-                                                  .onSurfaceVariant
-                                                  .withValues(alpha: 0.8),
+                                                  .onSurfaceVariant,
                                             ),
                                           ),
 
@@ -1457,8 +1486,13 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                   style: TextStyle(
-                                                    fontSize: 11,
+                                                    fontSize:
+                                                        AppTextSize.caption,
                                                     fontWeight: FontWeight.w600,
+                                                    fontFeatures:
+                                                        const <FontFeature>[
+                                                          FontFeature.tabularFigures(),
+                                                        ],
                                                     color: theme
                                                         .colorScheme
                                                         .primary,
@@ -1583,24 +1617,28 @@ class _SeriesSeasonBadgeState extends State<_SeriesSeasonBadge> {
       return const SizedBox.shrink();
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(left: 6),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-        decoration: BoxDecoration(
-          color: widget.color.withValues(alpha: 0.09),
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: widget.color.withValues(alpha: 0.22)),
-        ),
-        child: Text(
-          info.label,
-          maxLines: 1,
-          softWrap: false,
-          style: TextStyle(
-            fontSize: 10.2,
-            fontWeight: FontWeight.w700,
-            color: widget.color.withValues(alpha: 0.92),
-          ),
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = Color.alphaBlend(
+      widget.color.withValues(alpha: isDark ? 0.22 : 0.14),
+      scheme.surfaceContainerHighest,
+    );
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(AppShapes.pill),
+      ),
+      child: Text(
+        info.label,
+        maxLines: 1,
+        softWrap: false,
+        style: TextStyle(
+          fontSize: AppTextSize.micro,
+          fontWeight: FontWeight.w700,
+          fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+          color: widget.color,
         ),
       ),
     );
@@ -1631,67 +1669,59 @@ class _MainCategoryButton extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final double radius = selected ? 24 : 14;
+    final activeBg = Color.alphaBlend(
+      color.withValues(alpha: isDark ? 0.14 : 0.12),
+      isDark ? scheme.surfaceContainerLowest : scheme.surfaceContainerLow,
+    );
 
     return ExpressivePressable(
       pressedScale: 0.96,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(radius),
-            child: AnimatedContainer(
-              duration: ExpressiveMotion.duration(
-                context,
-                const Duration(milliseconds: 220),
+      child: Material(
+        color: Colors.transparent,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const StadiumBorder(),
+          child: AnimatedContainer(
+            duration: ExpressiveMotion.duration(context, AppMotion.fast),
+            curve: ExpressiveMotion.standardCurve,
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: ShapeDecoration(
+              color: selected ? activeBg : scheme.surfaceContainerLowest,
+              shape: StadiumBorder(
+                side: selected
+                    ? BorderSide.none
+                    : AppDepth.hairlineSide(Theme.of(context).brightness),
               ),
-              curve: ExpressiveMotion.standardCurve,
-              height: 46,
-              padding: const EdgeInsets.symmetric(horizontal: 5),
-              decoration: BoxDecoration(
-                color: selected
-                    ? color.withValues(alpha: isDark ? 0.26 : 0.18)
-                    : scheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(radius),
-                border: Border.all(
-                  color: selected
-                      ? color.withValues(alpha: 0.78)
-                      : scheme.outlineVariant.withValues(alpha: 0.30),
-                  width: selected ? 1.3 : 1,
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.center,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Icon(
-                        icon,
-                        size: 15,
-                        color: selected
-                            ? color
-                            : theme.colorScheme.onSurfaceVariant,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(
+                      icon,
+                      size: 15,
+                      color: selected ? color : scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                        fontSize: AppTextSize.caption,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                        color: selected ? color : scheme.onSurfaceVariant,
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        label,
-                        maxLines: 1,
-                        softWrap: false,
-                        style: TextStyle(
-                          fontSize: 11.2,
-                          fontWeight: selected
-                              ? FontWeight.w800
-                              : FontWeight.w600,
-                          color: selected ? color : theme.colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1726,55 +1756,54 @@ class _MediaFilterButton extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final double radius = selected ? 100 : 14;
+    final activeBg = Color.alphaBlend(
+      color.withValues(alpha: isDark ? 0.14 : 0.12),
+      isDark ? scheme.surfaceContainerLowest : scheme.surfaceContainerLow,
+    );
 
     return ExpressivePressable(
       pressedScale: 0.96,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(radius),
-            child: AnimatedContainer(
-              duration: ExpressiveMotion.duration(
-                context,
-                const Duration(milliseconds: 220),
+      child: Material(
+        color: Colors.transparent,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const StadiumBorder(),
+          child: AnimatedContainer(
+            duration: ExpressiveMotion.duration(context, AppMotion.fast),
+            curve: ExpressiveMotion.standardCurve,
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: ShapeDecoration(
+              color: selected ? activeBg : scheme.surfaceContainerLowest,
+              shape: StadiumBorder(
+                side: selected
+                    ? BorderSide.none
+                    : AppDepth.hairlineSide(Theme.of(context).brightness),
               ),
-              curve: ExpressiveMotion.standardCurve,
-              height: 36,
-              decoration: BoxDecoration(
-                color: selected
-                    ? color.withValues(alpha: isDark ? 0.24 : 0.16)
-                    : scheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(radius),
-                border: Border.all(
-                  color: selected
-                      ? color.withValues(alpha: 0.72)
-                      : scheme.outlineVariant.withValues(alpha: 0.28),
-                  width: selected ? 1.25 : 1,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Icon(
+                  icon,
+                  size: 15,
+                  color: selected ? color : scheme.onSurfaceVariant,
                 ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  Icon(
-                    icon,
-                    size: 15,
-                    color: selected ? color : theme.colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
                     label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                      color: selected ? color : theme.colorScheme.onSurface,
+                      fontSize: AppTextSize.small,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      color: selected ? color : scheme.onSurfaceVariant,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -1795,9 +1824,8 @@ class _DiscoverScreenSearchDelegate extends SearchDelegate<TmdbDiscoverItem?> {
   ThemeData appBarTheme(BuildContext context) {
     final theme = Theme.of(context);
     final ext = theme.extension<AppBackdropTheme>();
-    final backdrop = ext?.backdrop ?? AppBackdrop.mist;
     final isOled = ext?.isOled ?? false;
-    final bg = backdrop.gradientColors(theme.brightness, isOled: isOled).first;
+    final bg = isOled ? AppColors.black : theme.colorScheme.surface;
 
     return theme.copyWith(
       scaffoldBackgroundColor: bg,
@@ -2024,12 +2052,14 @@ class _DiscoverScreenSearchResultsState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(
-                Icons.manage_search_rounded,
-                size: 40,
+              ExpressivePolygonBadge(
+                icon: Icons.manage_search_rounded,
                 color: theme.colorScheme.primary,
+                polygon: ExpressivePolygon.cookie9,
+                size: 64,
+                iconSize: 30,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               Text(
                 'Search Discover',
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -2042,7 +2072,7 @@ class _DiscoverScreenSearchResultsState
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: theme.colorScheme.onSurfaceVariant,
-                  fontSize: 13,
+                  fontSize: AppTextSize.compact,
                 ),
               ),
             ],
@@ -2059,13 +2089,32 @@ class _DiscoverScreenSearchResultsState
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            _error!,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: theme.colorScheme.error,
-              fontWeight: FontWeight.w600,
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              ExpressivePolygonBadge(
+                icon: Icons.wifi_off_rounded,
+                color: theme.colorScheme.error,
+                polygon: ExpressivePolygon.pentagon,
+                size: 60,
+                iconSize: 28,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: theme.colorScheme.error,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 14),
+              FilledButton.tonalIcon(
+                onPressed: _scheduleSearch,
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: const Text('Try Again'),
+              ),
+            ],
           ),
         ),
       );
@@ -2073,61 +2122,97 @@ class _DiscoverScreenSearchResultsState
 
     if (_results.isEmpty) {
       return Center(
-        child: Text(
-          'No movie or series found.',
-          style: TextStyle(
-            color: theme.colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              ExpressivePolygonBadge(
+                icon: Icons.movie_filter_outlined,
+                color: theme.colorScheme.onSurfaceVariant,
+                polygon: ExpressivePolygon.cookie7,
+                size: 60,
+                iconSize: 28,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'No movie or series found.',
+                style: TextStyle(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
         ),
       );
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        10,
+        16,
+        MediaQuery.paddingOf(context).bottom + 24,
+      ),
       physics: const BouncingScrollPhysics(),
       itemCount: _results.length,
-      separatorBuilder: (_, _) => Divider(
-        height: 1,
-        color: theme.colorScheme.outline.withValues(alpha: 0.10),
-      ),
+      separatorBuilder: (_, _) => const SizedBox(height: 4),
       itemBuilder: (context, index) {
         final item = _results[index];
         final typeLabel = item.mediaType == 'tv' ? 'Series' : 'Movie';
         final releaseDate = _formatReleaseDate(item.releaseDate);
+        final radius = groupedCornerShape(index, _results.length);
 
-        return ListTile(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 8,
-            vertical: 4,
-          ),
-          leading: PosterImage(
-            url: item.posterUrl ?? '',
-            width: 42,
-            height: 62,
-            radius: 8,
-          ),
-          title: Text(
-            item.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
-          ),
-          subtitle: Text(
-            '$typeLabel • $releaseDate',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontSize: 12.2,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          trailing: Icon(
-            Icons.chevron_right_rounded,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+        return GlassContainer(
+          customBorderRadius: radius,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           onTap: () => widget.onSelect(item),
+          child: Row(
+            children: <Widget>[
+              PosterImage(
+                url: item.posterUrl ?? '',
+                width: 44,
+                height: 64,
+                radius: AppShapes.md,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      item.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: AppTextSize.body,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '$typeLabel • $releaseDate',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: AppTextSize.small,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
         );
       },
     );

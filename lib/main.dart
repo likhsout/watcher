@@ -19,7 +19,11 @@ import 'services/notification_service.dart';
 import 'services/tmdb_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/ambient_background.dart';
+import 'widgets/expressive_shapes.dart';
 import 'widgets/floating_nav_dock.dart';
+import 'theme/app_text.dart';
+import 'theme/app_shapes.dart';
+import 'theme/app_motion.dart';
 
 // ============================================================
 // MAIN
@@ -58,9 +62,11 @@ void main() {
     ),
   );
 
-  unawaited(NotificationService.initialize().catchError((e) {
-    debugPrint('NotificationService init error: $e');
-  }));
+  unawaited(
+    NotificationService.initialize().catchError((e) {
+      debugPrint('NotificationService init error: $e');
+    }),
+  );
 }
 
 // ============================================================
@@ -197,12 +203,16 @@ class _MainNavigationState extends State<MainNavigation>
   // ==========================================================
 
   void _listenForNotificationTaps() {
-    _notificationTapSubscription = NotificationService.onNotificationTap
-        .listen((_) => unawaited(_openPendingNotification()));
+    _notificationTapSubscription = NotificationService.onNotificationTap.listen(
+      (_) => unawaited(_openPendingNotification()),
+    );
 
     // A tap that launched the app is only known after initialization.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await NotificationService.initialize();
+
+      // Reminders already on but permission revoked? Ask once per start.
+      unawaited(NotificationService.ensurePermissionForActiveReminders());
 
       if (mounted) {
         await _openPendingNotification();
@@ -235,9 +245,7 @@ class _MainNavigationState extends State<MainNavigation>
     }
 
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ShowDetailScreen(showId: showId),
-      ),
+      MaterialPageRoute<void>(builder: (_) => ShowDetailScreen(showId: showId)),
     );
   }
 
@@ -390,7 +398,7 @@ class _MainNavigationState extends State<MainNavigation>
 
     _mainPageController.animateToPage(
       index,
-      duration: const Duration(milliseconds: 300),
+      duration: AppMotion.medium,
       curve: Curves.easeOutCubic,
     );
   }
@@ -443,10 +451,14 @@ class _MainNavigationState extends State<MainNavigation>
 
     final overlayStyle = SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-
       statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-
       statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarContrastEnforced: false,
+      systemNavigationBarIconBrightness: isDark
+          ? Brightness.light
+          : Brightness.dark,
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -599,88 +611,47 @@ class _BackupOnboardingSheetState extends State<_BackupOnboardingSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
     final colors = theme.colorScheme;
 
-    final isDark = theme.brightness == Brightness.dark;
-
-    final bottomPadding = MediaQuery.of(context).padding.bottom;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-
+    return Align(
+      alignment: Alignment.bottomCenter,
       child: Container(
-        margin: EdgeInsets.only(bottom: 12 + bottomPadding),
-
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-
         decoration: BoxDecoration(
-          color: (isDark ? const Color(0xFF111827) : Colors.white).withValues(
-            alpha: 0.97,
+          color: colors.surfaceContainerLow,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppShapes.sheetTop),
           ),
-
-          borderRadius: BorderRadius.circular(28),
-
-          border: Border.all(
-            color: colors.outline.withValues(alpha: isDark ? 0.20 : 0.10),
-          ),
-
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.42 : 0.14),
-              blurRadius: 32,
-              offset: const Offset(0, 12),
-            ),
-          ],
         ),
-
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: SafeArea(
           top: false,
-
           child: Column(
             mainAxisSize: MainAxisSize.min,
-
             children: <Widget>[
               Container(
-                width: 38,
+                width: 36,
                 height: 4,
-
                 margin: const EdgeInsets.only(bottom: 22),
-
                 decoration: BoxDecoration(
-                  color: colors.onSurfaceVariant.withValues(alpha: 0.28),
-                  borderRadius: BorderRadius.circular(100),
+                  color: colors.onSurfaceVariant.withValues(alpha: 0.32),
+                  borderRadius: BorderRadius.circular(AppShapes.pill),
                 ),
               ),
 
-              Container(
-                width: 66,
-                height: 66,
-
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.12),
-
-                  shape: BoxShape.circle,
-
-                  border: Border.all(color: colors.primary.withValues(alpha: 0.20)),
-                ),
-
-                child: Icon(
-                  Icons.cloud_done_outlined,
-
-                  size: 31,
-
-                  color: colors.primary,
-                ),
+              ExpressivePolygonBadge(
+                icon: Icons.cloud_done_outlined,
+                color: colors.onPrimaryContainer,
+                backgroundColor: colors.primaryContainer,
+                polygon: ExpressivePolygon.cookie9,
+                size: 66,
+                iconSize: 30,
               ),
 
               const SizedBox(height: 17),
 
               Text(
                 'Keep your library safe',
-
                 textAlign: TextAlign.center,
-
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.4,
@@ -693,11 +664,9 @@ class _BackupOnboardingSheetState extends State<_BackupOnboardingSheet> {
                 'Connect your Google account to automatically '
                 'back up your Watcher library, progress, notes '
                 'and reminder data.',
-
                 textAlign: TextAlign.center,
-
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: AppTextSize.compact,
                   height: 1.45,
                   color: colors.onSurfaceVariant,
                 ),
@@ -707,25 +676,17 @@ class _BackupOnboardingSheetState extends State<_BackupOnboardingSheet> {
 
               SizedBox(
                 width: double.infinity,
-
                 height: 50,
-
                 child: FilledButton(
                   onPressed: _connecting ? null : _continueWithGoogle,
-
-                  style: FilledButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-
+                  style: FilledButton.styleFrom(shape: const StadiumBorder()),
                   child: _connecting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 21,
                           height: 21,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.2,
-                            color: Colors.white,
+                            color: colors.onPrimary,
                           ),
                         )
                       : const Row(
@@ -753,7 +714,7 @@ class _BackupOnboardingSheetState extends State<_BackupOnboardingSheet> {
                   decoration: BoxDecoration(
                     color: colors.error.withValues(alpha: 0.08),
 
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppShapes.md),
                   ),
 
                   child: Text(
@@ -763,7 +724,7 @@ class _BackupOnboardingSheetState extends State<_BackupOnboardingSheet> {
 
                     style: TextStyle(
                       color: colors.error,
-                      fontSize: 11.5,
+                      fontSize: AppTextSize.caption,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -791,7 +752,7 @@ class _BackupOnboardingSheetState extends State<_BackupOnboardingSheet> {
                 textAlign: TextAlign.center,
 
                 style: TextStyle(
-                  fontSize: 10.8,
+                  fontSize: AppTextSize.caption,
                   height: 1.35,
                   color: colors.onSurfaceVariant.withValues(alpha: 0.78),
                 ),

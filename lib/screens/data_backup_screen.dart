@@ -12,8 +12,13 @@ import '../services/google_drive_backup_service.dart';
 import '../services/poster_cache_service.dart';
 import '../services/storage_service.dart';
 import '../widgets/ambient_background.dart';
+import '../widgets/expressive_progress.dart';
+import '../widgets/expressive_shapes.dart';
+import '../widgets/expressive_sheet.dart';
 import '../widgets/glass_container.dart';
-import '../widgets/scallop_badge.dart';
+import '../theme/app_text.dart';
+import '../theme/app_shapes.dart';
+import '../theme/app_colors.dart';
 
 class DataBackupScreen extends StatefulWidget {
   const DataBackupScreen({super.key});
@@ -140,68 +145,32 @@ class _DataBackupScreenState extends State<DataBackupScreen> {
       return;
     }
 
-    final selected = await showModalBottomSheet<int>(
+    const options = PosterCacheService.autoCleanLimitOptionsBytes;
+    final selected = await showExpressiveModalSheet<int>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) {
-        final colors = Theme.of(context).colorScheme;
-        final bottom = MediaQuery.of(context).padding.bottom;
-
-        return Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottom),
-          child: GlassContainer(
-            borderRadius: 24,
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
-            opacity: 0.95,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 38,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 18),
-                    decoration: BoxDecoration(
-                      color: colors.onSurfaceVariant.withValues(alpha: 0.25),
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                  ),
-                ),
-                Text(
-                  'Auto Clean Poster Cache',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    color: colors.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Watcher will delete the oldest cached posters only after this size limit is crossed.',
-                  style: TextStyle(
-                    color: colors.onSurfaceVariant,
-                    fontSize: 12.5,
-                    height: 1.35,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                for (final option
-                    in PosterCacheService.autoCleanLimitOptionsBytes)
-                  _CacheLimitOption(
-                    label: _formatCacheLimit(option),
-                    subtitle: option <= 0
-                        ? 'Manual clean only'
-                        : 'Auto trim old posters above this size',
-                    selected: _posterCacheLimitBytes == option,
-                    onTap: () => Navigator.pop(context, option),
-                  ),
-              ],
+      title: 'Auto Clean Poster Cache',
+      subtitle:
+          'Watcher will delete the oldest cached posters only after this size limit is crossed.',
+      maxHeightFraction: 0.72,
+      body: Column(
+        children: List<Widget>.generate(options.length, (index) {
+          final option = options[index];
+          return Padding(
+            padding: EdgeInsets.only(
+              bottom: index == options.length - 1 ? 0 : 4,
             ),
-          ),
-        );
-      },
+            child: _CacheLimitOption(
+              label: _formatCacheLimit(option),
+              subtitle: option <= 0
+                  ? 'Manual clean only'
+                  : 'Auto trim old posters above this size',
+              selected: _posterCacheLimitBytes == option,
+              borderRadius: groupedCornerShape(index, options.length),
+              onTap: () => Navigator.pop(context, option),
+            ),
+          );
+        }),
+      ),
     );
 
     if (selected == null || !mounted) {
@@ -496,23 +465,29 @@ class _DataBackupScreenState extends State<DataBackupScreen> {
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Disconnect Account?'),
-        content: const Text(
-          'Auto Backup will be disabled on this device. Your existing backups will remain safe in Google Drive.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+      builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          title: const Text('Disconnect Account?'),
+          content: const Text(
+            'Auto Backup will be disabled on this device. Your existing backups will remain safe in Google Drive.',
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Disconnect'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Disconnect'),
+            ),
+          ],
+        );
+      },
     );
 
     if (confirmed != true || !mounted) return;
@@ -543,24 +518,30 @@ class _DataBackupScreenState extends State<DataBackupScreen> {
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Clear Offline Cache?'),
-        content: Text(
-          'This will free up ${_formatBytes(_posterCacheBytes)} of storage. '
-          'Your watchlist data and cloud backup will remain unaffected.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+      builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          title: const Text('Clear Offline Cache?'),
+          content: Text(
+            'This will free up ${_formatBytes(_posterCacheBytes)} of storage. '
+            'Your watchlist data and cloud backup will remain unaffected.',
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Clear Storage'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Clear Storage'),
+            ),
+          ],
+        );
+      },
     );
 
     if (confirmed != true || !mounted) return;
@@ -758,113 +739,98 @@ class _DataBackupScreenState extends State<DataBackupScreen> {
     required int newCount,
     required int duplicateCount,
   }) {
-    return showModalBottomSheet<String>(
+    return showExpressiveModalSheet<String>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        final colors = Theme.of(context).colorScheme;
-        final bottom = MediaQuery.of(context).padding.bottom;
-
-        return Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottom),
-          child: GlassContainer(
-            borderRadius: 24,
-            padding: const EdgeInsets.all(20),
-            opacity: 0.95,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
+      title: title,
+      subtitle:
+          'Found $totalCount items in the backup. How would you like to restore them?',
+      maxHeightFraction: 0.72,
+      body: Builder(
+        builder: (sheetContext) {
+          final colors = Theme.of(sheetContext).colorScheme;
+          return Column(
+            children: [
+              _DataStatRow(
+                label: 'New items to add',
+                value: '$newCount',
+                color: AppColors.success(Theme.of(sheetContext).brightness),
+              ),
+              const SizedBox(height: 12),
+              _DataStatRow(
+                label: 'Already in library',
+                value: '$duplicateCount',
+                color: colors.onSurfaceVariant,
+              ),
+            ],
+          );
+        },
+      ),
+      footer: Builder(
+        builder: (sheetContext) {
+          final colors = Theme.of(sheetContext).colorScheme;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(sheetContext, 'add'),
+                  child: const Text(
+                    'Merge Missing Items Only',
+                    style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Found $totalCount items in the backup. How would you like to restore them?',
-                  style: TextStyle(
-                    color: colors.onSurfaceVariant,
-                    fontSize: 14,
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: colors.errorContainer,
+                    foregroundColor: colors.onErrorContainer,
+                  ),
+                  onPressed: () => Navigator.pop(sheetContext, 'replace'),
+                  child: const Text(
+                    'Erase & Replace Library',
+                    style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
-                const SizedBox(height: 24),
-                _DataStatRow(
-                  label: 'New items to add',
-                  value: '$newCount',
-                  color: Colors.green,
-                ),
-                const SizedBox(height: 12),
-                _DataStatRow(
-                  label: 'Already in library',
-                  value: '$duplicateCount',
-                  color: Colors.grey,
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: FilledButton(
-                    onPressed: () => Navigator.pop(context, 'add'),
-                    child: const Text(
-                      'Merge Missing Items Only',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.red,
-                    ),
-                    onPressed: () => Navigator.pop(context, 'replace'),
-                    child: const Text(
-                      'Erase & Replace Library',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Center(
-                  child: TextButton(
-                    onPressed: () => Navigator.pop(context, 'cancel'),
-                    child: const Text('Cancel'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 
   Future<bool> _confirmReplaceLibrary() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Warning: Replace Library?'),
-        content: const Text(
-          'This will permanently delete your current watchlist on this device and replace it with the backup data.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+      builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          title: const Text('Warning: Replace Library?'),
+          content: const Text(
+            'This will permanently delete your current watchlist on this device and replace it with the backup data.',
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Replace'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Replace'),
+            ),
+          ],
+        );
+      },
     );
     return confirmed == true;
   }
@@ -927,9 +893,8 @@ class _DataBackupScreenState extends State<DataBackupScreen> {
                 // ADVANCED / LOCAL SECTION
                 _SectionHeader(title: 'Advanced & Local Settings'),
                 GlassContainer(
-                  borderRadius: 20,
+                  borderRadius: AppShapes.card,
                   padding: EdgeInsets.zero,
-                  opacity: 0.1,
                   child: Column(
                     children: [
                       _SettingsTile(
@@ -983,11 +948,15 @@ class _DataBackupScreenState extends State<DataBackupScreen> {
               ],
             ),
             if (busy)
-              const Positioned(
+              Positioned(
                 top: 0,
-                left: 0,
-                right: 0,
-                child: LinearProgressIndicator(minHeight: 3),
+                left: 16,
+                right: 16,
+                child: ExpressiveLinearProgress(
+                  value: null,
+                  color: Theme.of(context).colorScheme.primary,
+                  height: 6,
+                ),
               ),
           ],
         ),
@@ -1011,7 +980,7 @@ class _SectionHeader extends StatelessWidget {
       child: Text(
         title.toUpperCase(),
         style: TextStyle(
-          fontSize: 12,
+          fontSize: AppTextSize.small,
           fontWeight: FontWeight.bold,
           letterSpacing: 1.2,
           color: Theme.of(context).colorScheme.primary,
@@ -1039,7 +1008,7 @@ class _SettingsTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final contentColor = isDestructive ? Colors.redAccent : colors.onSurface;
+    final contentColor = isDestructive ? colors.error : colors.onSurface;
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
@@ -1049,12 +1018,15 @@ class _SettingsTile extends StatelessWidget {
         style: TextStyle(
           fontWeight: FontWeight.w600,
           color: contentColor,
-          fontSize: 15,
+          fontSize: AppTextSize.body,
         ),
       ),
       subtitle: Text(
         subtitle,
-        style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
+        style: TextStyle(
+          color: colors.onSurfaceVariant,
+          fontSize: AppTextSize.compact,
+        ),
       ),
       onTap: onTap,
       trailing: onTap != null
@@ -1111,24 +1083,28 @@ class _GoogleDriveSyncCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final connectedColor = connected ? const Color(0xFF16A34A) : colors.outline;
+    final connectedColor = connected
+        ? AppColors.success(Theme.of(context).brightness)
+        : AppColors.danger(Theme.of(context).brightness);
 
     return GlassContainer(
-      borderRadius: 24,
+      borderRadius: AppShapes.card,
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 13),
-      opacity: 0.1,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
-              ScallopBadge(
+              ExpressivePolygonBadge(
                 icon: connected
                     ? Icons.cloud_done_rounded
                     : Icons.cloud_off_rounded,
                 color: connectedColor,
-                size: 38,
+                polygon: connected
+                    ? ExpressivePolygon.cookie9
+                    : ExpressivePolygon.pentagon,
+                size: 40,
                 iconSize: 19,
               ),
               const SizedBox(width: 10),
@@ -1140,7 +1116,7 @@ class _GoogleDriveSyncCard extends StatelessWidget {
                       'Google Drive Sync',
                       style: TextStyle(
                         color: colors.onSurface,
-                        fontSize: 15,
+                        fontSize: AppTextSize.body,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.1,
                       ),
@@ -1154,7 +1130,7 @@ class _GoogleDriveSyncCard extends StatelessWidget {
                           : 'Connect to protect your library',
                       style: TextStyle(
                         color: colors.onSurfaceVariant,
-                        fontSize: 11.8,
+                        fontSize: AppTextSize.small,
                         fontWeight: FontWeight.w600,
                         height: 1.2,
                       ),
@@ -1183,9 +1159,8 @@ class _GoogleDriveSyncCard extends StatelessWidget {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: colors.onSurface.withValues(alpha: 0.032),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: colors.outline.withValues(alpha: 0.075)),
+                  color: colors.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(AppShapes.lg),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1204,7 +1179,7 @@ class _GoogleDriveSyncCard extends StatelessWidget {
                         overflow: TextOverflow.visible,
                         style: TextStyle(
                           color: colors.onSurfaceVariant,
-                          fontSize: 12.1,
+                          fontSize: AppTextSize.small,
                           fontWeight: FontWeight.w600,
                           height: 1.25,
                         ),
@@ -1220,9 +1195,8 @@ class _GoogleDriveSyncCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
               decoration: BoxDecoration(
-                color: colors.onSurface.withValues(alpha: 0.028),
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: colors.outline.withValues(alpha: 0.075)),
+                color: colors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(AppShapes.lg),
               ),
               child: Row(
                 children: <Widget>[
@@ -1235,7 +1209,7 @@ class _GoogleDriveSyncCard extends StatelessWidget {
                         const Text(
                           'Backup & Sync',
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: AppTextSize.small,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -1244,7 +1218,7 @@ class _GoogleDriveSyncCard extends StatelessWidget {
                           backupAndSyncEnabled
                               ? 'Auto backup + multi-device sync enabled'
                               : 'Automatic backup and sync paused',
-                          style: const TextStyle(fontSize: 10.5),
+                          style: const TextStyle(fontSize: AppTextSize.micro),
                         ),
                       ],
                     ),
@@ -1262,11 +1236,8 @@ class _GoogleDriveSyncCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
               decoration: BoxDecoration(
-                color: const Color(0xFF0D9488).withValues(alpha: 0.09),
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(
-                  color: const Color(0xFF0D9488).withValues(alpha: 0.18),
-                ),
+                color: colors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(AppShapes.lg),
               ),
               child: Row(
                 children: <Widget>[
@@ -1274,13 +1245,13 @@ class _GoogleDriveSyncCard extends StatelessWidget {
                     width: 28,
                     height: 28,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0D9488).withValues(alpha: 0.13),
+                      color: colors.secondaryContainer,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.schedule_rounded,
                       size: 15,
-                      color: Color(0xFF0D9488),
+                      color: colors.onSecondaryContainer,
                     ),
                   ),
                   const SizedBox(width: 9),
@@ -1292,7 +1263,7 @@ class _GoogleDriveSyncCard extends StatelessWidget {
                           'Last backup',
                           style: TextStyle(
                             color: colors.onSurfaceVariant,
-                            fontSize: 10.8,
+                            fontSize: AppTextSize.caption,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -1303,7 +1274,7 @@ class _GoogleDriveSyncCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: colors.onSurface,
-                            fontSize: 13,
+                            fontSize: AppTextSize.compact,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.1,
                           ),
@@ -1330,9 +1301,8 @@ class _GoogleDriveSyncCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
               decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: 0.07),
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: colors.primary.withValues(alpha: 0.14)),
+                color: colors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(AppShapes.lg),
               ),
               child: Row(
                 children: <Widget>[
@@ -1346,7 +1316,7 @@ class _GoogleDriveSyncCard extends StatelessWidget {
                           'Last synced',
                           style: TextStyle(
                             color: colors.onSurfaceVariant,
-                            fontSize: 10.8,
+                            fontSize: AppTextSize.caption,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -1357,7 +1327,7 @@ class _GoogleDriveSyncCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: colors.onSurface,
-                            fontSize: 13,
+                            fontSize: AppTextSize.compact,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -1383,11 +1353,8 @@ class _GoogleDriveSyncCard extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
                 style: FilledButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(13),
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: const StadiumBorder(),
                 ),
               ),
             ),
@@ -1407,11 +1374,8 @@ class _GoogleDriveSyncCard extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
                 style: FilledButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(13),
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: const StadiumBorder(),
                 ),
               ),
             ),
@@ -1421,7 +1385,7 @@ class _GoogleDriveSyncCard extends StatelessWidget {
               'Back up your Watcher library to Google Drive app storage. Poster image files are not uploaded.',
               style: TextStyle(
                 color: colors.onSurfaceVariant,
-                fontSize: 12.2,
+                fontSize: AppTextSize.small,
                 height: 1.35,
               ),
             ),
@@ -1440,10 +1404,8 @@ class _GoogleDriveSyncCard extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
                 style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 11),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: const StadiumBorder(),
                 ),
               ),
             ),
@@ -1485,11 +1447,18 @@ class _PosterCacheTile extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              ScallopBadge(
-                icon: Icons.photo_library_outlined,
-                color: primary,
-                size: 38,
-                iconSize: 19,
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerHighest,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.photo_library_outlined,
+                  color: primary,
+                  size: 19,
+                ),
               ),
 
               const SizedBox(width: 10),
@@ -1503,7 +1472,7 @@ class _PosterCacheTile extends StatelessWidget {
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         color: colors.onSurface,
-                        fontSize: 14.5,
+                        fontSize: AppTextSize.body,
                         letterSpacing: -0.1,
                       ),
                     ),
@@ -1516,7 +1485,7 @@ class _PosterCacheTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: colors.onSurfaceVariant,
-                        fontSize: 11.8,
+                        fontSize: AppTextSize.small,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1544,7 +1513,7 @@ class _PosterCacheTile extends StatelessWidget {
                   icon: Icons.image_rounded,
                   label: 'Posters',
                   value: loading ? '...' : '$count',
-                  color: const Color(0xFF0D9488),
+                  color: AppColors.accentDeepTeal,
                 ),
               ),
               const SizedBox(width: 6),
@@ -1553,7 +1522,7 @@ class _PosterCacheTile extends StatelessWidget {
                   icon: Icons.auto_delete_outlined,
                   label: 'Auto',
                   value: limitText,
-                  color: const Color(0xFFD97706),
+                  color: AppColors.accentAmberDeep,
                 ),
               ),
             ],
@@ -1602,20 +1571,19 @@ class _TinyMetricPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
 
     return Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: isDark ? 0.15 : 0.085),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withValues(alpha: isDark ? 0.28 : 0.16)),
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppShapes.lg),
       ),
       child: Row(
         children: <Widget>[
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 5),
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 6),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1626,8 +1594,8 @@ class _TinyMetricPill extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: color.withValues(alpha: 0.82),
-                    fontSize: 9.2,
+                    color: scheme.onSurfaceVariant,
+                    fontSize: AppTextSize.micro,
                     fontWeight: FontWeight.w700,
                     height: 1,
                   ),
@@ -1639,8 +1607,11 @@ class _TinyMetricPill extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: color,
-                    fontSize: 11.2,
+                    fontSize: AppTextSize.caption,
                     fontWeight: FontWeight.w900,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
                     height: 1,
                   ),
                 ),
@@ -1668,43 +1639,46 @@ class _MiniTextButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = destructive
-        ? Colors.redAccent
-        : Theme.of(context).colorScheme.primary;
+    final scheme = Theme.of(context).colorScheme;
+    final bg = destructive
+        ? scheme.errorContainer
+        : scheme.surfaceContainerHighest;
+    final fg = destructive ? scheme.onErrorContainer : scheme.primary;
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(999),
-      onTap: onTap,
-      child: Opacity(
-        opacity: onTap == null ? 0.45 : 1,
-        child: Container(
-          height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: color.withValues(alpha: 0.18)),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              if (leadingIcon != null) ...<Widget>[
-                Icon(leadingIcon, size: 14, color: color),
-                const SizedBox(width: 5),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 11.6,
-                    fontWeight: FontWeight.w800,
+    return Material(
+      color: bg,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Opacity(
+          opacity: onTap == null ? 0.45 : 1,
+          child: SizedBox(
+            height: 40,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  if (leadingIcon != null) ...<Widget>[
+                    Icon(leadingIcon, size: 15, color: fg),
+                    const SizedBox(width: 5),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: fg,
+                        fontSize: AppTextSize.small,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -1716,73 +1690,70 @@ class _CacheLimitOption extends StatelessWidget {
   final String label;
   final String subtitle;
   final bool selected;
+  final BorderRadiusGeometry? borderRadius;
   final VoidCallback onTap;
 
   const _CacheLimitOption({
     required this.label,
     required this.subtitle,
     required this.selected,
+    this.borderRadius,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final primary = colors.primary;
+    final radius = borderRadius ?? BorderRadius.circular(AppShapes.row);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: selected
-            ? primary.withValues(alpha: 0.12)
-            : colors.onSurface.withValues(alpha: 0.035),
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
+    return Material(
+      color: selected ? colors.primaryContainer : colors.surfaceContainerLowest,
+      borderRadius: radius,
+      child: InkWell(
+        borderRadius: radius is BorderRadius
+            ? radius
+            : BorderRadius.circular(AppShapes.row),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Icon(
+                selected ? Icons.check_circle_rounded : Icons.circle_outlined,
                 color: selected
-                    ? primary.withValues(alpha: 0.45)
-                    : colors.outline.withValues(alpha: 0.10),
+                    ? colors.onPrimaryContainer
+                    : colors.onSurfaceVariant,
+                size: 20,
               ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                  color: selected ? primary : colors.onSurfaceVariant,
-                  size: 20,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: selected ? primary : colors.onSurface,
-                          fontSize: 13.5,
-                        ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: selected
+                            ? colors.onPrimaryContainer
+                            : colors.onSurface,
+                        fontSize: AppTextSize.body,
                       ),
-                      const SizedBox(height: 1),
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          color: colors.onSurfaceVariant,
-                          fontSize: 11.5,
-                        ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        color: selected
+                            ? colors.onPrimaryContainer.withValues(alpha: 0.85)
+                            : colors.onSurfaceVariant,
+                        fontSize: AppTextSize.small,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1808,20 +1779,23 @@ class _DataStatRow extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+          style: const TextStyle(
+            fontSize: AppTextSize.body,
+            fontWeight: FontWeight.w500,
+          ),
         ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppShapes.md),
           ),
           child: Text(
             value,
             style: TextStyle(
               color: color,
               fontWeight: FontWeight.bold,
-              fontSize: 15,
+              fontSize: AppTextSize.body,
             ),
           ),
         ),

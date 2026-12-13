@@ -246,7 +246,9 @@ class CloudAutoBackupController {
       // Never upload while the local library is unreadable: that would
       // replace the cloud copy with an empty library.
       if (showProvider.libraryLoadFailed) {
-        debugPrint('Watcher Auto Sync: upload skipped, local library unreadable.');
+        debugPrint(
+          'Watcher Auto Sync: upload skipped, local library unreadable.',
+        );
         succeeded = true;
         return false;
       }
@@ -493,7 +495,9 @@ class CloudAutoBackupController {
     try {
       final preferences = await SharedPreferences.getInstance();
       await preferences.setString(_uploadedSignatureKey, signature);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('CloudAutoBackupController._persistUploadedSignature: $e');
+    }
   }
 
   void dispose() {

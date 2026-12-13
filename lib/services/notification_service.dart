@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+
+import 'timezone_resolver.dart';
 
 // ============================================================
 // NOTIFICATION SERVICE
@@ -89,7 +92,8 @@ class NotificationService {
   static Future<void> _initializeSafely() async {
     try {
       await _performInitialization();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('NotificationService._initializeSafely: $e');
       _initialized = false;
     } finally {
       _initializationFuture = null;
@@ -158,7 +162,8 @@ class NotificationService {
           _pendingPayload = payload;
         }
       }
-    } catch (_) {
+    } catch (e) {
+      debugPrint('NotificationService._performInitialization: $e');
       // Launch payload is optional.
     }
 
@@ -178,7 +183,8 @@ class NotificationService {
       final identifier = timezoneInfo.identifier.trim();
 
       if (identifier.isEmpty) {
-        _useUtcTimezone();
+        debugPrint('NotificationService: device reported no time zone name');
+        _useOffsetMatchedTimezone();
         return;
       }
 
@@ -187,9 +193,32 @@ class NotificationService {
       tz.setLocalLocation(location);
 
       _timezoneName = identifier;
-    } catch (_) {
-      _useUtcTimezone();
+    } catch (e) {
+      debugPrint('NotificationService: time zone lookup failed: $e');
+      _useOffsetMatchedTimezone();
     }
+  }
+
+  /// The platform could not name a usable zone: pick the one whose UTC offsets
+  /// match the device clock across the whole year, so reminders still fire at
+  /// the right local time. UTC is only the last resort.
+  static void _useOffsetMatchedTimezone() {
+    try {
+      final location = TimezoneResolver.byOffsets();
+
+      if (location != null) {
+        tz.setLocalLocation(location);
+        _timezoneName = location.name;
+        debugPrint(
+          'NotificationService: matched time zone by offsets: ${location.name}',
+        );
+        return;
+      }
+    } catch (e) {
+      debugPrint('NotificationService: offset time zone match failed: $e');
+    }
+
+    _useUtcTimezone();
   }
 
   static void _useUtcTimezone() {
@@ -197,7 +226,8 @@ class NotificationService {
       final utc = tz.getLocation('UTC');
 
       tz.setLocalLocation(utc);
-    } catch (_) {
+    } catch (e) {
+      debugPrint('NotificationService._useUtcTimezone: $e');
       // UTC is bundled with timezone data.
     }
 
@@ -274,7 +304,8 @@ class NotificationService {
       final id = decoded['showId']?.toString().trim() ?? '';
 
       return id.isEmpty ? null : id;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('NotificationService.showIdFromPayload: $e');
       return null;
     }
   }
@@ -340,8 +371,48 @@ class NotificationService {
       }
 
       return granted;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('NotificationService.requestNotificationPermission: $e');
       return false;
+    }
+  }
+
+  static bool _startupPermissionChecked = false;
+
+  /// Once per app start: if reminders are already scheduled but the
+  /// notification permission has been revoked, ask for it again. Does nothing
+  /// for users with no reminders, so it never prompts unprompted.
+  static Future<void> ensurePermissionForActiveReminders() async {
+    if (_startupPermissionChecked) {
+      return;
+    }
+
+    _startupPermissionChecked = true;
+
+    try {
+      await initialize();
+
+      if (!_initialized) {
+        return;
+      }
+
+      final pending = await getPendingNotifications();
+
+      if (pending.isEmpty) {
+        return;
+      }
+
+      if (await areNotificationsEnabled()) {
+        return;
+      }
+
+      final granted = await requestNotificationPermission();
+
+      debugPrint(
+        'NotificationService: start-up permission re-request, granted=$granted',
+      );
+    } catch (e) {
+      debugPrint('NotificationService: start-up permission check failed: $e');
     }
   }
 
@@ -359,7 +430,8 @@ class NotificationService {
       final enabled = await androidPlugin.areNotificationsEnabled();
 
       return enabled ?? false;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('NotificationService.areNotificationsEnabled: $e');
       return false;
     }
   }
@@ -468,7 +540,8 @@ class NotificationService {
       );
 
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('NotificationService.scheduleEpisodeReminder: $e');
       return false;
     }
   }
@@ -490,7 +563,8 @@ class NotificationService {
       }
 
       await _plugin.cancel(id: notificationIdForShow(showId));
-    } catch (_) {
+    } catch (e) {
+      debugPrint('NotificationService.cancelEpisodeReminder: $e');
       // Cancellation failure should not crash the app.
     }
   }
@@ -508,7 +582,8 @@ class NotificationService {
       }
 
       await _plugin.cancelAll();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('NotificationService.cancelAllNotifications: $e');
       // Cancellation failure should not crash the app.
     }
   }
@@ -527,7 +602,8 @@ class NotificationService {
       }
 
       return await _plugin.pendingNotificationRequests();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('NotificationService.getPendingNotifications: $e');
       return const <PendingNotificationRequest>[];
     }
   }
@@ -546,7 +622,8 @@ class NotificationService {
         final decoded = jsonDecode(payload);
 
         return decoded is Map && decoded['type'] == 'episode_reminder';
-      } catch (_) {
+      } catch (e) {
+        debugPrint('NotificationService.getPendingReminderCount: $e');
         return false;
       }
     }).length;
@@ -641,7 +718,8 @@ class NotificationService {
       );
 
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('NotificationService.scheduleMovieReminder: $e');
       return false;
     }
   }
@@ -659,7 +737,9 @@ class NotificationService {
       }
 
       await _plugin.cancel(id: movieNotificationIdForShow(showId));
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('NotificationService.cancelMovieReminder: $e');
+    }
   }
 
   // ==========================================================

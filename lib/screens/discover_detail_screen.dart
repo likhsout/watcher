@@ -9,9 +9,16 @@ import '../services/omdb_service.dart';
 import '../services/tmdb_service.dart';
 import '../utils/status_style.dart';
 import '../widgets/ambient_background.dart';
+import '../widgets/expressive_shapes.dart';
+import '../widgets/expressive_sheet.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/poster_image.dart';
+import '../widgets/section_header.dart';
+import 'person_detail_screen.dart';
 import 'show_detail_screen.dart';
+import '../theme/app_text.dart';
+import '../theme/app_shapes.dart';
+import '../theme/app_colors.dart';
 
 class DiscoverDetailScreen extends StatefulWidget {
   final TmdbDiscoverItem item;
@@ -228,193 +235,135 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
     await _addToLibraryWithStatus(selectedStatus);
   }
 
+  Future<void> _openPerson(String name, {String? departmentHint}) async {
+    final cleanName = name.trim();
+    if (cleanName.isEmpty || cleanName == 'N/A') return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final person = await TmdbService.searchPerson(
+      cleanName,
+      departmentHint: departmentHint,
+    );
+    if (!mounted) return;
+    if (person == null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not find details for $cleanName.')),
+      );
+      return;
+    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            PersonDetailScreen(personId: person.id, personName: person.name),
+      ),
+    );
+  }
+
   Future<String?> _showSaveStatusSheet(Show show) {
     final statuses = show.isMovie
         ? const <String>['Plan to Watch', 'Completed', 'On Hold']
         : const <String>['Plan to Watch', 'Watching', 'Completed', 'On Hold'];
 
-    return showModalBottomSheet<String>(
+    return showExpressiveModalSheet<String>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) {
-        final theme = Theme.of(context);
+      title: 'Save to Library',
+      subtitle: 'Choose the status before adding this title',
+      maxHeightFraction: 0.72,
+      body: Builder(
+        builder: (sheetContext) {
+          final colors = Theme.of(sheetContext).colorScheme;
+          return Column(
+            children: List<Widget>.generate(statuses.length, (index) {
+              final status = statuses[index];
+              final color = StatusStyle.color(
+                status,
+                Theme.of(sheetContext).brightness,
+              );
+              final subtitle = switch (status) {
+                'Completed' =>
+                  show.isMovie
+                      ? 'You have already watched this movie.'
+                      : 'Save it as already finished.',
+                'Watching' => 'You are watching this series now.',
+                'On Hold' => 'Save it, but keep it paused for later.',
+                _ => 'Save it for later watching.',
+              };
 
-        final colors = theme.colorScheme;
-
-        final bottom = MediaQuery.of(context).padding.bottom;
-
-        return Padding(
-          padding: EdgeInsets.fromLTRB(14, 0, 14, 14 + bottom),
-          child: GlassContainer(
-            borderRadius: 26,
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
-            opacity: 0.95,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Center(
-                  child: Container(
-                    width: 38,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 18),
-                    decoration: BoxDecoration(
-                      color: colors.onSurfaceVariant.withValues(alpha: 0.25),
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                  ),
+              return Padding(
+                padding: EdgeInsets.only(
+                  bottom: index == statuses.length - 1 ? 0 : 4,
                 ),
-
-                Row(
-                  children: <Widget>[
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: colors.primary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(
-                          color: colors.primary.withValues(alpha: 0.20),
-                        ),
+                child: Material(
+                  color: colors.surfaceContainerLowest,
+                  borderRadius: groupedCornerShape(index, statuses.length),
+                  child: InkWell(
+                    borderRadius: groupedCornerShape(index, statuses.length),
+                    onTap: () => Navigator.pop(sheetContext, status),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
                       ),
-                      child: Icon(
-                        Icons.playlist_add_check_rounded,
-                        color: colors.primary,
-                      ),
-                    ),
-
-                    const SizedBox(width: 12),
-
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: <Widget>[
-                          Text(
-                            'Save to Library',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: Color.alphaBlend(
+                                color.withValues(alpha: 0.16),
+                                colors.surfaceContainerHighest,
+                              ),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              StatusStyle.icon(status),
+                              color: color,
+                              size: 18,
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Choose the status before adding this title.',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: colors.onSurfaceVariant,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  status,
+                                  style: TextStyle(
+                                    color: color,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: AppTextSize.body,
+                                  ),
+                                ),
+                                const SizedBox(height: 1),
+                                Text(
+                                  subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: colors.onSurfaceVariant,
+                                    fontSize: AppTextSize.small,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
                             ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: colors.onSurfaceVariant,
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-
-                ...statuses.map((status) {
-                  final color = StatusStyle.color(status);
-
-                  final subtitle = switch (status) {
-                    'Completed' =>
-                      show.isMovie
-                          ? 'You have already watched this movie.'
-                          : 'Save it as already finished.',
-                    'Watching' => 'You are watching this series now.',
-                    'On Hold' => 'Save it, but keep it paused for later.',
-                    _ => 'Save it for later watching.',
-                  };
-
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 9),
-                    child: Material(
-                      color: color.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(18),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(18),
-                        onTap: () {
-                          Navigator.pop(context, status);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: color.withValues(alpha: 0.25)),
-                          ),
-                          child: Row(
-                            children: <Widget>[
-                              Container(
-                                width: 34,
-                                height: 34,
-                                decoration: BoxDecoration(
-                                  color: color.withValues(alpha: 0.16),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  StatusStyle.icon(status),
-                                  color: color,
-                                  size: 18,
-                                ),
-                              ),
-                              const SizedBox(width: 11),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(
-                                      status,
-                                      style: TextStyle(
-                                        color: color,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 13.5,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 1),
-                                    Text(
-                                      subtitle,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: colors.onSurfaceVariant,
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-
-                const SizedBox(height: 2),
-
-                SizedBox(
-                  width: double.infinity,
-                  child: TextButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                    },
-                    child: const Text('Cancel'),
                   ),
                 ),
-              ],
-            ),
-          ),
-        );
-      },
+              );
+            }),
+          );
+        },
+      ),
     );
   }
 
@@ -533,11 +482,8 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
 
     final existing = _findExisting(provider);
 
+    final scheme = theme.colorScheme;
     final alreadyInLibrary = existing != null;
-
-    final libraryStatusColor = existing != null
-        ? StatusStyle.color(existing.status)
-        : theme.colorScheme.primary;
 
     final castList = (show?.actors ?? '')
         .split(',')
@@ -557,7 +503,10 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
             item.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: AppTextSize.subtitle,
+            ),
           ),
           actions: <Widget>[
             if (_loadingDetails)
@@ -576,7 +525,12 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
         // BODY
         // ====================================================
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            12,
+            16,
+            32 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: <Widget>[
             // =================================================
             // POSTER + BASIC INFORMATION
@@ -590,7 +544,7 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
                       : (item.posterUrl ?? ''),
                   width: 115,
                   height: 165,
-                  radius: 14,
+                  radius: AppShapes.row,
                 ),
 
                 const SizedBox(width: 16),
@@ -603,7 +557,7 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
                         item.title,
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w800,
-                          fontSize: 20,
+                          fontSize: AppTextSize.title,
                           height: 1.15,
                         ),
                       ),
@@ -612,19 +566,23 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
 
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
+                          horizontal: 10,
+                          vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
+                          color: item.mediaType == 'tv'
+                              ? scheme.primaryContainer
+                              : scheme.tertiaryContainer,
+                          borderRadius: BorderRadius.circular(AppShapes.pill),
                         ),
                         child: Text(
                           item.mediaType == 'tv' ? 'TV Series' : 'Movie',
                           style: TextStyle(
-                            color: theme.colorScheme.primary,
+                            color: item.mediaType == 'tv'
+                                ? scheme.onPrimaryContainer
+                                : scheme.onTertiaryContainer,
                             fontWeight: FontWeight.w700,
-                            fontSize: 11.5,
+                            fontSize: AppTextSize.caption,
                           ),
                         ),
                       ),
@@ -634,8 +592,11 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
                       Text(
                         'Release: ${item.year.isNotEmpty ? item.year : 'N/A'}',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                          color: scheme.onSurfaceVariant,
                           fontWeight: FontWeight.w600,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
                         ),
                       ),
 
@@ -645,7 +606,7 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
                           children: <Widget>[
                             const Icon(
                               Icons.star_rounded,
-                              color: Color(0xFFFFC400),
+                              color: AppColors.ratingStar,
                               size: 20,
                             ),
                             const SizedBox(width: 4),
@@ -653,7 +614,10 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
                               show.rating.toStringAsFixed(1),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
-                                fontSize: 15,
+                                fontSize: AppTextSize.body,
+                                fontFeatures: <FontFeature>[
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ],
@@ -667,8 +631,8 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
                         Text(
                           'Genre: ${show.genre}',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                            fontSize: AppTextSize.small,
                           ),
                         ),
                       ],
@@ -678,8 +642,11 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
                         Text(
                           'Runtime: ${show.runtimeMinutes} min',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                            fontSize: AppTextSize.small,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
                           ),
                         ),
                       ],
@@ -696,10 +663,14 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
             // =================================================
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: const StadiumBorder(),
+                backgroundColor: alreadyInLibrary
+                    ? scheme.secondaryContainer
+                    : null,
+                foregroundColor: alreadyInLibrary
+                    ? scheme.onSecondaryContainer
+                    : null,
               ),
 
               onPressed: _addingToWatchlist
@@ -711,16 +682,19 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
                   : _openAddStatusSheet,
 
               icon: _addingToWatchlist
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: scheme.onSurfaceVariant,
                       ),
                     )
                   : alreadyInLibrary
-                  ? Icon(Icons.check_circle_rounded, color: libraryStatusColor)
+                  ? Icon(
+                      Icons.check_circle_rounded,
+                      color: scheme.onSecondaryContainer,
+                    )
                   : const Icon(Icons.add_rounded),
 
               label: Text(
@@ -733,29 +707,23 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
                     : 'Add to Library',
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
-                  fontSize: 15,
+                  fontSize: AppTextSize.body,
                 ),
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
 
             // =================================================
             // OVERVIEW
             // =================================================
-            Text(
-              'Overview',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
-              ),
-            ),
+            const SectionHeader(title: 'Overview', padding: EdgeInsets.zero),
 
             const SizedBox(height: 8),
 
             GlassContainer(
-              padding: const EdgeInsets.all(14),
-              borderRadius: 16,
+              padding: const EdgeInsets.all(16),
+              borderRadius: AppShapes.card,
               child: Text(
                 (show?.plot.isNotEmpty ?? false)
                     ? show!.plot
@@ -764,8 +732,8 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
                           : 'No plot summary available.'),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   height: 1.45,
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontSize: 13.5,
+                  color: scheme.onSurfaceVariant,
+                  fontSize: AppTextSize.compact,
                 ),
               ),
             ),
@@ -776,12 +744,9 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
             // CAST
             // =================================================
             if (castList.isNotEmpty) ...<Widget>[
-              Text(
-                'Cast & Crew',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
+              const SectionHeader(
+                title: 'Cast & Crew',
+                padding: EdgeInsets.zero,
               ),
 
               const SizedBox(height: 10),
@@ -790,44 +755,59 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
                 spacing: 8,
                 runSpacing: 8,
                 children: castList.map((actor) {
-                  return GlassContainer(
-                    borderRadius: 16,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Icon(
-                          Icons.person_outline_rounded,
-                          size: 15,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          actor,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
+                  return Material(
+                    color: scheme.surfaceContainerHighest,
+                    shape: const StadiumBorder(),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: () => _openPerson(actor, departmentHint: 'Actor'),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 38),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Icon(
+                                Icons.person_outline_rounded,
+                                size: 15,
+                                color: scheme.primary,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                actor,
+                                style: const TextStyle(
+                                  fontSize: AppTextSize.small,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   );
                 }).toList(),
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
             ],
 
             // =================================================
             // CREW
             // =================================================
             if (show != null) ...<Widget>[
+              const SectionHeader(
+                title: 'Credits & Details',
+                padding: EdgeInsets.zero,
+              ),
+              const SizedBox(height: 8),
               GlassContainer(
-                padding: const EdgeInsets.all(14),
-                borderRadius: 16,
+                padding: const EdgeInsets.all(16),
+                borderRadius: AppShapes.card,
                 child: Column(
                   children: <Widget>[
                     _CrewTile(
@@ -862,18 +842,20 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
               if (show.awards.isNotEmpty && show.awards != 'N/A') ...<Widget>[
                 const SizedBox(height: 12),
 
-                GlassContainer(
-                  borderRadius: 14,
+                Container(
+                  decoration: BoxDecoration(
+                    color: scheme.tertiaryContainer,
+                    borderRadius: BorderRadius.circular(AppShapes.row),
+                  ),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 12,
                   ),
-                  borderColor: const Color(0xFFFFE082),
                   child: Row(
                     children: <Widget>[
-                      const Icon(
+                      Icon(
                         Icons.emoji_events_rounded,
-                        color: Color(0xFFFFA000),
+                        color: scheme.onTertiaryContainer,
                         size: 22,
                       ),
 
@@ -882,10 +864,10 @@ class _DiscoverDetailScreenState extends State<DiscoverDetailScreen> {
                       Expanded(
                         child: Text(
                           show.awards,
-                          style: const TextStyle(
-                            fontSize: 12.5,
+                          style: TextStyle(
+                            fontSize: AppTextSize.small,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFFB45309),
+                            color: scheme.onTertiaryContainer,
                           ),
                         ),
                       ),
@@ -934,7 +916,7 @@ class _CrewTile extends StatelessWidget {
           child: Text(
             title,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: AppTextSize.compact,
               fontWeight: FontWeight.w600,
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -944,7 +926,10 @@ class _CrewTile extends StatelessWidget {
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontSize: AppTextSize.compact,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],

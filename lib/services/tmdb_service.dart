@@ -969,7 +969,9 @@ class TmdbService {
         batch.map((job) async {
           try {
             await job();
-          } catch (_) {}
+          } catch (e) {
+            debugPrint('TmdbService._performDiscoverPrefetch: $e');
+          }
         }),
       );
 
@@ -2084,7 +2086,9 @@ class TmdbService {
             if (id != null && id.isNotEmpty) return id;
           }
         }
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('TmdbService._resolveTmdbIdForSavedTitle: $e');
+      }
     }
 
     if (title.trim().isEmpty) {
@@ -2114,7 +2118,9 @@ class TmdbService {
           if (id != null && id.isNotEmpty) return id;
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('TmdbService._resolveTmdbIdForSavedTitle: $e');
+    }
 
     return null;
   }
@@ -2621,8 +2627,8 @@ class TmdbService {
           return const <TmdbEpisodeDetail>[];
         }
 
-        final url =
-            Uri.parse('$_baseUrl/tv/$tmdbId/season/$seasonNumber').replace(
+        final url = Uri.parse('$_baseUrl/tv/$tmdbId/season/$seasonNumber')
+            .replace(
               queryParameters: const <String, String>{
                 'api_key': _apiKey,
                 'language': 'en-US',

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
@@ -71,7 +72,8 @@ class AppReleaseInfo {
           : (tagName.isNotEmpty ? tagName : 'Latest Release'),
       releaseNotes: (json['body'] as String?)?.trim() ?? '',
       publishedAt: publishedDate,
-      htmlUrl: (json['html_url'] as String?) ??
+      htmlUrl:
+          (json['html_url'] as String?) ??
           AppUpdateService.githubLatestReleaseUrl,
       apkDownloadUrl: apkUrl,
       apkName: apkFileName,
@@ -114,10 +116,7 @@ class AppReleaseInfo {
         .toLowerCase()
         .replaceAll('v', '')
         .trim();
-    final cleanRemote = version
-        .toLowerCase()
-        .replaceAll('v', '')
-        .trim();
+    final cleanRemote = version.toLowerCase().replaceAll('v', '').trim();
 
     // Separate version and build number if current has '+'
     String curVerPart = cleanCurrent;
@@ -261,7 +260,9 @@ class AppUpdateService {
       if (release != null && release.isNewerThan(currentVersion, buildNumber)) {
         return release;
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('AppUpdateService.checkForNewVersion: $e');
+    }
     return null;
   }
 
@@ -292,13 +293,13 @@ class AppUpdateService {
         if (listResponse.statusCode == 200) {
           final listData = json.decode(listResponse.body) as List<dynamic>;
           if (listData.isNotEmpty && listData[0] is Map<String, dynamic>) {
-            return AppReleaseInfo.fromJson(
-              listData[0] as Map<String, dynamic>,
-            );
+            return AppReleaseInfo.fromJson(listData[0] as Map<String, dynamic>);
           }
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('AppUpdateService.getLatestRelease: $e');
+    }
 
     // Tier 2: Fallback to Raw GitHub content (No API rate limits)
     try {
@@ -306,7 +307,9 @@ class AppUpdateService {
       if (rawRelease != null) {
         return rawRelease;
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('AppUpdateService.getLatestRelease: $e');
+    }
 
     return null;
   }
@@ -337,8 +340,9 @@ class AppUpdateService {
         final pubspecUri = Uri.parse(
           'https://raw.githubusercontent.com/$repoFullName/main/pubspec.yaml',
         );
-        final pubspecRes =
-            await client.get(pubspecUri).timeout(const Duration(seconds: 8));
+        final pubspecRes = await client
+            .get(pubspecUri)
+            .timeout(const Duration(seconds: 8));
         if (pubspecRes.statusCode == 200) {
           final lines = pubspecRes.body.split('\n');
           for (final line in lines) {
@@ -368,7 +372,8 @@ class AppUpdateService {
         releaseNotes = _extractLatestChangelogSection(changelogRes.body);
       }
 
-      final cleanVer = versionName.startsWith('v') || versionName.startsWith('V')
+      final cleanVer =
+          versionName.startsWith('v') || versionName.startsWith('V')
           ? versionName.substring(1)
           : versionName;
 
@@ -396,7 +401,9 @@ class AppUpdateService {
         apkDownloadUrl: apkDownloadUrl,
         apkName: apkName,
       );
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('AppUpdateService._fetchFromGithubRaw: $e');
+    }
     return null;
   }
 
@@ -440,8 +447,12 @@ class AppUpdateService {
       final userUri = Uri.parse('https://api.github.com/users/$repoOwner');
 
       final results = await Future.wait([
-        client.get(repoUri, headers: _headers).timeout(const Duration(seconds: 7)),
-        client.get(userUri, headers: _headers).timeout(const Duration(seconds: 7)),
+        client
+            .get(repoUri, headers: _headers)
+            .timeout(const Duration(seconds: 7)),
+        client
+            .get(userUri, headers: _headers)
+            .timeout(const Duration(seconds: 7)),
       ]);
 
       final repoRes = results[0];
@@ -465,29 +476,33 @@ class AppUpdateService {
         return GithubRepoStats(
           repoName: (repoData['name'] as String?) ?? repoName,
           ownerName: (owner?['login'] as String?) ?? repoOwner,
-          description: (repoData['description'] as String?) ??
+          description:
+              (repoData['description'] as String?) ??
               'A clean offline-first movie and series tracker powered by OMDb and TMDB.',
           stars: (repoData['stargazers_count'] as num?)?.toInt() ?? 0,
           forks: (repoData['forks_count'] as num?)?.toInt() ?? 0,
           openIssues: (repoData['open_issues_count'] as num?)?.toInt() ?? 0,
           watchers: (repoData['watchers_count'] as num?)?.toInt() ?? 0,
-          license: (licenseObj?['spdx_id'] as String?) ??
+          license:
+              (licenseObj?['spdx_id'] as String?) ??
               (licenseObj?['name'] as String?) ??
               'MIT',
           repoUrl: (repoData['html_url'] as String?) ?? githubRepoUrl,
-          ownerAvatarUrl: (owner?['avatar_url'] as String?) ??
+          ownerAvatarUrl:
+              (owner?['avatar_url'] as String?) ??
               (userData?['avatar_url'] as String?) ??
               'https://github.com/$repoOwner.png',
           ownerProfileUrl: (owner?['html_url'] as String?) ?? githubProfileUrl,
-          ownerBio: (userData?['bio'] as String?) ??
+          ownerBio:
+              (userData?['bio'] as String?) ??
               'Creator & Maintainer of Watcher',
-          ownerPublicRepos:
-              (userData?['public_repos'] as num?)?.toInt() ?? 0,
-          ownerFollowers:
-              (userData?['followers'] as num?)?.toInt() ?? 0,
+          ownerPublicRepos: (userData?['public_repos'] as num?)?.toInt() ?? 0,
+          ownerFollowers: (userData?['followers'] as num?)?.toInt() ?? 0,
         );
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('AppUpdateService.fetchGithubStats: $e');
+    }
 
     return GithubRepoStats.fallback();
   }

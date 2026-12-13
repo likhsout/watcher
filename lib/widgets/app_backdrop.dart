@@ -23,10 +23,10 @@ extension AppBackdropX on AppBackdrop {
     switch (this) {
       case AppBackdrop.plain:
         if (isDark) {
-          final bg = isOled ? Colors.black : const Color(0xFF0F172A);
+          final bg = isOled ? Colors.black : const Color(0xFF1E222B);
           return <Color>[bg, bg];
         }
-        return const <Color>[Color(0xFFF8FAFC), Color(0xFFF8FAFC)];
+        return const <Color>[Color(0xFFFFFFFF), Color(0xFFFFFFFF)];
       case AppBackdrop.mist:
         return isDark
             ? const <Color>[
@@ -119,7 +119,8 @@ class AppBackdropBackground extends StatelessWidget {
     final colors = active.gradientColors(theme.brightness, isOled: isOled);
 
     if (active == AppBackdrop.plain) {
-      return ColoredBox(color: colors.first, child: child);
+      final plainColor = isOled ? Colors.black : theme.colorScheme.surface;
+      return ColoredBox(color: plainColor, child: child);
     }
 
     return DecoratedBox(

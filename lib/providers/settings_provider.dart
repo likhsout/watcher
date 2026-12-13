@@ -68,7 +68,7 @@ class SettingsProvider with ChangeNotifier {
 
   double _glassOpacity = defaultGlassOpacity;
 
-  AppBackdrop _selectedBackdrop = AppBackdrop.mist;
+  AppBackdrop _selectedBackdrop = AppBackdrop.plain;
 
   DateTime? _lastBackupAt;
 
@@ -150,7 +150,7 @@ class SettingsProvider with ChangeNotifier {
     if (backdropName != null && backdropName.isNotEmpty) {
       _selectedBackdrop = AppBackdrop.values.firstWhere(
         (item) => item.name == backdropName,
-        orElse: () => AppBackdrop.mist,
+        orElse: () => AppBackdrop.plain,
       );
     }
 

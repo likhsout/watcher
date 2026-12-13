@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -197,7 +198,9 @@ class PosterCacheService {
           files.add((file: entity, size: size, modified: stat.modified));
 
           totalBytes += size;
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('PosterCacheService.trimCacheToLimitBytes: $e');
+        }
       }
 
       if (totalBytes <= limitBytes) {
@@ -217,7 +220,9 @@ class PosterCacheService {
           totalBytes -= item.size;
 
           _resolvedPaths.removeWhere((_, path) => path == item.file.path);
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('PosterCacheService.trimCacheToLimitBytes: $e');
+        }
       }
     } catch (_) {
       // Auto cleanup should never crash Watcher.
@@ -390,7 +395,9 @@ class PosterCacheService {
         if (!await _isValidFile(partFile)) {
           try {
             await partFile.delete();
-          } catch (_) {}
+          } catch (e) {
+            debugPrint('PosterCacheService._resolvePoster: $e');
+          }
 
           return null;
         }
@@ -400,7 +407,9 @@ class PosterCacheService {
         if (await file.exists()) {
           try {
             await file.delete();
-          } catch (_) {}
+          } catch (e) {
+            debugPrint('PosterCacheService._resolvePoster: $e');
+          }
         }
 
         await partFile.rename(file.path);
@@ -409,7 +418,9 @@ class PosterCacheService {
           if (await partFile.exists()) {
             await partFile.delete();
           }
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('PosterCacheService._resolvePoster: $e');
+        }
 
         return null;
       }
@@ -561,7 +572,9 @@ class PosterCacheService {
 
         try {
           total += await entity.length();
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('PosterCacheService.getCacheSizeBytes: $e');
+        }
       }
 
       return total;

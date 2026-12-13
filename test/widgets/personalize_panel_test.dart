@@ -30,10 +30,10 @@ void main() {
       ),
     );
 
-    expect(find.text('Theme Mode'), findsOneWidget);
-    expect(find.text('Dynamic Color'), findsAtLeastNWidgets(1));
-    expect(find.text('Accent Palette'), findsOneWidget);
-    expect(find.text('Background Style'), findsOneWidget);
+    expect(find.text('THEME MODE'), findsOneWidget);
+    expect(find.text('DYNAMIC COLOR'), findsOneWidget);
+    expect(find.text('ACCENT PALETTE'), findsOneWidget);
+    expect(find.text('BACKGROUND STYLE'), findsOneWidget);
 
     await tester.tap(find.text('Dark'));
     await tester.pump();

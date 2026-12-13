@@ -14,11 +14,17 @@ import '../providers/show_provider.dart';
 import '../services/omdb_service.dart';
 import '../services/tmdb_service.dart';
 import '../widgets/ambient_background.dart';
+import '../widgets/expressive_shapes.dart';
+import '../widgets/expressive_sheet.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/poster_image.dart';
-import '../widgets/scallop_badge.dart';
 import 'discover_detail_screen.dart';
 import 'show_detail_screen.dart';
+import '../theme/app_text.dart';
+import '../theme/app_shapes.dart';
+import '../theme/app_motion.dart';
+import '../theme/app_colors.dart';
+import '../widgets/expressive_empty_state.dart';
 
 enum CalendarFilter { all, seriesOnly, moviesOnly }
 
@@ -114,8 +120,18 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
 
   String _formatDayMonthYear(DateTime date) {
     const months = <String>[
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
   }
@@ -148,16 +164,19 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
     }
   }
 
-  Color _getCountdownColor(DateTime date, ColorScheme scheme) {
+  Color _getCountdownColor(
+    DateTime date,
+    ColorScheme scheme,
+    Brightness brightness,
+  ) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final target = DateTime(date.year, date.month, date.day);
     final diffDays = target.difference(today).inDays;
-
     if (diffDays == 0) {
-      return const Color(0xFF16A34A); // Green
+      return AppColors.status('Completed', brightness);
     } else if (diffDays <= 3) {
-      return const Color(0xFFD97706); // Amber
+      return AppColors.status('On Hold', brightness);
     } else {
       return scheme.primary;
     }
@@ -353,18 +372,14 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Added "${show.title}" to Watchlist!'),
-          ),
+          SnackBar(content: Text('Added "${show.title}" to Watchlist!')),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not add to library: $e'),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Could not add to library: $e')));
       }
     } finally {
       if (mounted) {
@@ -378,12 +393,43 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
   // ==========================================================
 
   Future<void> _playTrailer(String title, String? tmdbId, bool isMovie) async {
-    showDialog(
+    showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const Center(
-        child: CircularProgressIndicator(),
-      ),
+      builder: (dialogContext) {
+        final colors = Theme.of(dialogContext).colorScheme;
+        return Dialog(
+          elevation: 0,
+          backgroundColor: colors.surfaceContainerLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppShapes.card),
+          ),
+          child: AppDepthScope.flat(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.5),
+                  ),
+                  const SizedBox(width: 14),
+                  Text(
+                    'Loading trailer...',
+                    style: TextStyle(
+                      fontSize: AppTextSize.body,
+                      fontWeight: FontWeight.w600,
+                      color: colors.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
 
     try {
@@ -398,9 +444,7 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
 
       if (videos.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('No official trailer found for "$title"'),
-          ),
+          SnackBar(content: Text('No official trailer found for "$title"')),
         );
         return;
       }
@@ -414,11 +458,9 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
     } catch (e) {
       if (!mounted) return;
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Could not load trailer: $e'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not load trailer: $e')));
     }
   }
 
@@ -427,65 +469,45 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
     List<TmdbVideo> videos,
     TmdbVideo selected,
   ) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    showModalBottomSheet(
+    showExpressiveModalSheet<void>(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colors.onSurface.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+      title: 'Official Trailers',
+      subtitle: title,
+      maxHeightFraction: 0.78,
+      body: Builder(
+        builder: (sheetContext) {
+          final colors = Theme.of(sheetContext).colorScheme;
+          return Column(
+            children: List<Widget>.generate(videos.length, (idx) {
+              final video = videos[idx];
+              final radius = groupedCornerShape(idx, videos.length);
+              return Padding(
+                padding: EdgeInsets.only(
+                  bottom: idx == videos.length - 1 ? 0 : 4,
                 ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Icon(Icons.play_circle_filled_rounded, color: colors.primary, size: 22),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Official Trailers • $title',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                child: Material(
+                  color: colors.surfaceContainerLowest,
+                  borderRadius: radius,
+                  child: InkWell(
+                    borderRadius: radius,
+                    onTap: () async {
+                      final uri = Uri.tryParse(video.youtubeUrl);
+                      if (uri != null && await canLaunchUrl(uri)) {
+                        await launchUrl(
+                          uri,
+                          mode: LaunchMode.externalApplication,
+                        );
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Flexible(
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: videos.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, idx) {
-                    final video = videos[idx];
-                    return GlassContainer(
-                      borderRadius: 14,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       child: Row(
                         children: [
                           ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(AppShapes.md),
                             child: Image.network(
                               video.youtubeThumbnailUrl,
                               width: 76,
@@ -495,7 +517,10 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                                 width: 76,
                                 height: 46,
                                 color: colors.surfaceContainerHighest,
-                                child: Icon(Icons.videocam_off_rounded, color: colors.onSurfaceVariant),
+                                child: Icon(
+                                  Icons.videocam_off_rounded,
+                                  color: colors.onSurfaceVariant,
+                                ),
                               ),
                             ),
                           ),
@@ -507,7 +532,7 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                                 Text(
                                   video.name,
                                   style: const TextStyle(
-                                    fontSize: 13,
+                                    fontSize: AppTextSize.compact,
                                     fontWeight: FontWeight.w700,
                                   ),
                                   maxLines: 2,
@@ -516,30 +541,29 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                                 const SizedBox(height: 2),
                                 Text(
                                   '${video.type} • ${video.site}',
-                                  style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+                                  style: TextStyle(
+                                    fontSize: AppTextSize.caption,
+                                    color: colors.onSurfaceVariant,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                          IconButton(
-                            icon: Icon(Icons.open_in_new_rounded, color: colors.primary, size: 20),
-                            onPressed: () async {
-                              final uri = Uri.tryParse(video.youtubeUrl);
-                              if (uri != null && await canLaunchUrl(uri)) {
-                                await launchUrl(uri, mode: LaunchMode.externalApplication);
-                              }
-                            },
+                          Icon(
+                            Icons.open_in_new_rounded,
+                            color: colors.primary,
+                            size: 20,
                           ),
                         ],
                       ),
-                    );
-                  },
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          ),
-        );
-      },
+              );
+            }),
+          );
+        },
+      ),
     );
   }
 
@@ -555,87 +579,146 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
       return;
     }
 
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    showModalBottomSheet(
+    await showExpressiveModalSheet<void>(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) {
-        return Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+      title: 'Export Release Calendar',
+      subtitle:
+          'Sync your upcoming ${items.length} releases with Google Calendar, Apple Calendar, or share with friends.',
+      maxHeightFraction: 0.60,
+      body: Builder(
+        builder: (sheetContext) {
+          final colors = Theme.of(sheetContext).colorScheme;
+          return Column(
             children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colors.onSurface.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(2),
+              Material(
+                color: colors.surfaceContainerLowest,
+                borderRadius: groupedCornerShape(0, 2),
+                child: InkWell(
+                  borderRadius: groupedCornerShape(0, 2),
+                  onTap: () async {
+                    Navigator.pop(sheetContext);
+                    await _shareIcsFile(items);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: colors.primaryContainer,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.calendar_month_rounded,
+                            color: colors.onPrimaryContainer,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Share .ics Calendar File',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: AppTextSize.body,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Import directly into Google / Apple / Outlook Calendar',
+                                style: TextStyle(
+                                  fontSize: AppTextSize.small,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              Text(
-                'Export Release Calendar',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Sync your upcoming ${items.length} releases with Google Calendar, Apple Calendar, or share with friends.',
-                style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
-              ),
-              const SizedBox(height: 18),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
+              const SizedBox(height: 4),
+              Material(
+                color: colors.surfaceContainerLowest,
+                borderRadius: groupedCornerShape(1, 2),
+                child: InkWell(
+                  borderRadius: groupedCornerShape(1, 2),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _copyScheduleText(items);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: colors.secondaryContainer,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.copy_all_rounded,
+                            color: colors.onSecondaryContainer,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Copy Formatted Schedule Text',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: AppTextSize.body,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Copy clean text schedule to clipboard',
+                                style: TextStyle(
+                                  fontSize: AppTextSize.small,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
                   ),
-                  child: Icon(Icons.calendar_month_rounded, color: colors.primary),
                 ),
-                title: const Text('Share .ics Calendar File', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                subtitle: Text('Import directly into Google / Apple / Outlook Calendar', style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant)),
-                trailing: Icon(Icons.chevron_right_rounded, size: 18, color: colors.onSurfaceVariant),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  await _shareIcsFile(items);
-                },
-              ),
-              Divider(color: colors.outlineVariant.withValues(alpha: 0.3), height: 16),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: colors.secondary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(Icons.copy_all_rounded, color: colors.secondary),
-                ),
-                title: const Text('Copy Formatted Schedule Text', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                subtitle: Text('Copy clean text schedule to clipboard', style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant)),
-                trailing: Icon(Icons.chevron_right_rounded, size: 18, color: colors.onSurfaceVariant),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _copyScheduleText(items);
-                },
               ),
             ],
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -647,7 +730,8 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
     buffer.writeln('CALSCALE:GREGORIAN');
 
     for (final item in items) {
-      final dateStr = '${item.date.year}'
+      final dateStr =
+          '${item.date.year}'
           '${item.date.month.toString().padLeft(2, '0')}'
           '${item.date.day.toString().padLeft(2, '0')}';
 
@@ -667,10 +751,9 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
       final file = File('${tempDir.path}/watcher_release_agenda.ics');
       await file.writeAsString(buffer.toString());
 
-      await Share.shareXFiles(
-        [XFile(file.path, mimeType: 'text/calendar')],
-        subject: 'Watcher Release Calendar Agenda',
-      );
+      await Share.shareXFiles([
+        XFile(file.path, mimeType: 'text/calendar'),
+      ], subject: 'Watcher Release Calendar Agenda');
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -685,13 +768,13 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
     buffer.writeln('🎬 WATCHER UPCOMING RELEASES AGENDA 🍿');
     buffer.writeln('====================================');
     for (final item in items) {
-      buffer.writeln('• ${_formatDayMonthYear(item.date)}: ${item.title} (${item.subtitle})');
+      buffer.writeln(
+        '• ${_formatDayMonthYear(item.date)}: ${item.title} (${item.subtitle})',
+      );
     }
     Clipboard.setData(ClipboardData(text: buffer.toString()));
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Agenda copied to clipboard!'),
-      ),
+      const SnackBar(content: Text('Agenda copied to clipboard!')),
     );
   }
 
@@ -718,7 +801,11 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
 
     // Filter by Specific Date if clicked on Date Strip
     if (_selectedDate != null) {
-      final target = DateTime(_selectedDate!.year, _selectedDate!.month, _selectedDate!.day);
+      final target = DateTime(
+        _selectedDate!.year,
+        _selectedDate!.month,
+        _selectedDate!.day,
+      );
       filteredItems = filteredItems.where((e) {
         final d = DateTime(e.date.year, e.date.month, e.date.day);
         return d.isAtSameMomentAs(target);
@@ -739,7 +826,10 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
         appBar: AppBar(
           title: const Text(
             'Release Calendar',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: AppTextSize.subtitle,
+            ),
           ),
           actions: [
             IconButton(
@@ -767,7 +857,7 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                       'My Watchlist',
                       Icons.bookmark_outline_rounded,
                       0,
-                      const Color(0xFF2499E8), // Library / Watching Cyan Blue
+                      AppColors.calendarLibrary, // Library / Watching Cyan Blue
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -776,7 +866,7 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                       'Global Discover',
                       Icons.explore_outlined,
                       1,
-                      const Color(0xFFA824B7), // Discover Magenta Purple
+                      AppColors.calendarDiscover, // Discover Magenta Purple
                     ),
                   ),
                 ],
@@ -795,7 +885,7 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                     child: _buildCategoryChip(
                       'All Types',
                       CalendarFilter.all,
-                      const Color(0xFF6E54A5), // Indigo
+                      AppColors.calendarAll, // Indigo
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -803,7 +893,7 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                     child: _buildCategoryChip(
                       'TV Series',
                       CalendarFilter.seriesOnly,
-                      const Color(0xFF269CDE), // Series Blue
+                      AppColors.calendarSeries, // Series Blue
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -811,7 +901,7 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                     child: _buildCategoryChip(
                       'Movies',
                       CalendarFilter.moviesOnly,
-                      const Color(0xFF9C28B4), // Movie Purple
+                      AppColors.calendarMovie, // Movie Purple
                     ),
                   ),
                 ],
@@ -823,29 +913,36 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Center(
-                  child: GestureDetector(
-                    onTap: () => setState(() => _selectedDate = null),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: colors.primary.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: colors.primary.withValues(alpha: 0.4)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.event_busy_rounded, size: 14, color: colors.primary),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Filtered: ${_formatDayMonthYear(_selectedDate!)} • Tap to Clear',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: colors.primary,
+                  child: Material(
+                    color: colors.primaryContainer,
+                    shape: const StadiumBorder(),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: () => setState(() => _selectedDate = null),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.event_busy_rounded,
+                              size: 14,
+                              color: colors.onPrimaryContainer,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 6),
+                            Text(
+                              'Filtered: ${_formatDayMonthYear(_selectedDate!)} • Tap to Clear',
+                              style: TextStyle(
+                                fontSize: AppTextSize.small,
+                                fontWeight: FontWeight.w700,
+                                color: colors.onPrimaryContainer,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -857,34 +954,51 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
               child: _selectedTab == 1 && _isLoadingDiscover
                   ? const Center(child: CircularProgressIndicator())
                   : filteredItems.isEmpty
-                      ? _buildEmptyState(colors, theme)
-                      : CustomScrollView(
-                          physics: const BouncingScrollPhysics(),
-                          slivers: [
-                            // HERO SPOTLIGHT (Shown when viewing all dates)
-                            if (_selectedDate == null && closestItem != null)
-                              SliverToBoxAdapter(
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-                                  child: _buildHeroSpotlightCard(closestItem, colors, theme),
-                                ),
+                  ? _buildEmptyState(colors, theme)
+                  : CustomScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      slivers: [
+                        // HERO SPOTLIGHT (Shown when viewing all dates)
+                        if (_selectedDate == null && closestItem != null)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                              child: _buildHeroSpotlightCard(
+                                closestItem,
+                                colors,
+                                theme,
                               ),
+                            ),
+                          ),
 
-                            // GROUPED SECTIONS OR FLAT LIST
-                            if (_selectedDate != null)
-                              SliverPadding(
-                                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                                sliver: SliverList(
-                                  delegate: SliverChildBuilderDelegate(
-                                    (ctx, idx) => _buildAgendaCard(filteredItems[idx], colors, theme),
-                                    childCount: filteredItems.length,
-                                  ),
+                        // GROUPED SECTIONS OR FLAT LIST
+                        if (_selectedDate != null)
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(
+                              16,
+                              0,
+                              16,
+                              24 + MediaQuery.paddingOf(context).bottom,
+                            ),
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (ctx, idx) => _buildAgendaCard(
+                                  filteredItems[idx],
+                                  colors,
+                                  theme,
                                 ),
-                              )
-                            else
-                              ..._buildGroupedAgendaSlivers(filteredItems, colors, theme),
-                          ],
-                        ),
+                                childCount: filteredItems.length,
+                              ),
+                            ),
+                          )
+                        else
+                          ..._buildGroupedAgendaSlivers(
+                            filteredItems,
+                            colors,
+                            theme,
+                          ),
+                      ],
+                    ),
             ),
           ],
         ),
@@ -903,68 +1017,49 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
     Color color,
   ) {
     final isSelected = _selectedTab == tabIndex;
+    final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final selectedBg = Color.alphaBlend(
+      color.withValues(alpha: isDark ? 0.14 : 0.12),
+      isDark ? scheme.surfaceContainerLowest : scheme.surfaceContainerLow,
+    );
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            setState(() {
-              _selectedTab = tabIndex;
-              _selectedDate = null;
-            });
-          },
-          borderRadius: BorderRadius.circular(16),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8.5),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? color.withValues(alpha: isDark ? 0.28 : 0.18)
-                  : (isDark
-                      ? Colors.white.withValues(alpha: 0.06)
-                      : Colors.black.withValues(alpha: 0.04)),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isSelected
-                    ? color.withValues(alpha: 0.85)
-                    : (isDark
-                        ? Colors.white.withValues(alpha: 0.14)
-                        : Colors.black.withValues(alpha: 0.08)),
-                width: isSelected ? 1.5 : 1,
-              ),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: color.withValues(alpha: 0.30),
-                        blurRadius: 8,
-                        spreadRadius: 0.5,
-                      ),
-                    ]
-                  : null,
-            ),
+    return Material(
+      color: isSelected ? selectedBg : scheme.surfaceContainerHighest,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _selectedTab = tabIndex;
+            _selectedDate = null;
+          });
+        },
+        customBorder: const StadiumBorder(),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
                   icon,
                   size: 16,
-                  color: isSelected
-                      ? color
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: isSelected ? color : scheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                    color: isSelected
-                        ? color
-                        : Theme.of(context).colorScheme.onSurface,
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: AppTextSize.compact,
+                      fontWeight: isSelected
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                      color: isSelected ? color : scheme.onSurface,
+                    ),
                   ),
                 ),
               ],
@@ -976,61 +1071,38 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
   }
 
   // ==========================================================
-  // CATEGORY FILTER CHIP (Vibrant Color Shade with Symmetrical Glow)
+  // CATEGORY FILTER CHIP (Vibrant Color Shade)
   // ==========================================================
 
-  Widget _buildCategoryChip(
-    String label,
-    CalendarFilter filter,
-    Color color,
-  ) {
+  Widget _buildCategoryChip(String label, CalendarFilter filter, Color color) {
     final isSelected = _filter == filter;
+    final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final selectedBg = Color.alphaBlend(
+      color.withValues(alpha: isDark ? 0.14 : 0.12),
+      isDark ? scheme.surfaceContainerLowest : scheme.surfaceContainerLow,
+    );
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => setState(() => _filter = filter),
-          borderRadius: BorderRadius.circular(16),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? color.withValues(alpha: isDark ? 0.28 : 0.18)
-                  : (isDark
-                      ? Colors.white.withValues(alpha: 0.06)
-                      : Colors.black.withValues(alpha: 0.04)),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isSelected
-                    ? color.withValues(alpha: 0.85)
-                    : (isDark
-                        ? Colors.white.withValues(alpha: 0.14)
-                        : Colors.black.withValues(alpha: 0.08)),
-                width: isSelected ? 1.5 : 1,
-              ),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: color.withValues(alpha: 0.30),
-                        blurRadius: 8,
-                        spreadRadius: 0.5,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: isSelected
-                    ? color
-                    : Theme.of(context).colorScheme.onSurface,
+    return Material(
+      color: isSelected ? selectedBg : scheme.surfaceContainerHighest,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        onTap: () => setState(() => _filter = filter),
+        customBorder: const StadiumBorder(),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            child: Center(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: AppTextSize.small,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  color: isSelected ? color : scheme.onSurface,
+                ),
               ),
             ),
           ),
@@ -1043,7 +1115,10 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
   // HORIZONTAL DATE STRIP
   // ==========================================================
 
-  Widget _buildHorizontalDateStrip(Set<DateTime> datesWithReleases, ColorScheme colors) {
+  Widget _buildHorizontalDateStrip(
+    Set<DateTime> datesWithReleases,
+    ColorScheme colors,
+  ) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final days = List.generate(21, (index) => today.add(Duration(days: index)));
@@ -1058,7 +1133,8 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
         itemBuilder: (context, index) {
           final day = days[index];
           final isToday = index == 0;
-          final isSelected = _selectedDate != null &&
+          final isSelected =
+              _selectedDate != null &&
               _selectedDate!.year == day.year &&
               _selectedDate!.month == day.month &&
               _selectedDate!.day == day.day;
@@ -1075,32 +1151,15 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
               });
             },
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
+              duration: AppMotion.fast,
               width: 50,
               decoration: BoxDecoration(
                 color: isSelected
                     ? colors.primary
                     : isToday
-                        ? colors.primary.withValues(alpha: 0.14)
-                        : colors.surfaceContainerHighest.withValues(alpha: 0.35),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: isSelected
-                      ? colors.primary
-                      : isToday
-                          ? colors.primary.withValues(alpha: 0.5)
-                          : colors.outlineVariant.withValues(alpha: 0.18),
-                  width: isSelected || isToday ? 1.4 : 1,
-                ),
-                boxShadow: isSelected
-                    ? [
-                        BoxShadow(
-                          color: colors.primary.withValues(alpha: 0.35),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ]
-                    : null,
+                    ? colors.primaryContainer
+                    : colors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(AppShapes.lg),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -1108,26 +1167,29 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                   Text(
                     _formatWeekday(day),
                     style: TextStyle(
-                      fontSize: 10.5,
+                      fontSize: AppTextSize.micro,
                       fontWeight: FontWeight.w600,
                       color: isSelected
                           ? colors.onPrimary
                           : isToday
-                              ? colors.primary
-                              : colors.onSurfaceVariant,
+                          ? colors.onPrimaryContainer
+                          : colors.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     '${day.day}',
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: AppTextSize.body,
                       fontWeight: FontWeight.w800,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
                       color: isSelected
                           ? colors.onPrimary
                           : isToday
-                              ? colors.primary
-                              : colors.onSurface,
+                          ? colors.onPrimaryContainer
+                          : colors.onSurface,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -1137,7 +1199,9 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: hasRelease
-                          ? (isSelected ? colors.onPrimary : const Color(0xFFF59E0B))
+                          ? (isSelected
+                                ? colors.onPrimary
+                                : AppColors.accentAmber)
                           : Colors.transparent,
                     ),
                   ),
@@ -1154,20 +1218,32 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
   // HERO COUNTDOWN SPOTLIGHT CARD (Harmonized with Watcher Design)
   // ==========================================================
 
-  Widget _buildHeroSpotlightCard(_AgendaItem item, ColorScheme colors, ThemeData theme) {
+  Widget _buildHeroSpotlightCard(
+    _AgendaItem item,
+    ColorScheme colors,
+    ThemeData theme,
+  ) {
     final countdown = _getCountdownText(item.date);
-    final countdownColor = _getCountdownColor(item.date, colors);
-
-    final typeColor = item.isMovie
-        ? const Color(0xFF9C28B4)
-        : const Color(0xFF269CDE);
+    final countdownColor = _getCountdownColor(
+      item.date,
+      colors,
+      theme.brightness,
+    );
+    final isDark = theme.brightness == Brightness.dark;
 
     final typeBackground = item.isMovie
-        ? const Color(0xFFF6DFF7)
-        : const Color(0xFFDDF3FF);
+        ? colors.tertiaryContainer
+        : colors.primaryContainer;
+    final typeForeground = item.isMovie
+        ? colors.onTertiaryContainer
+        : colors.onPrimaryContainer;
+    final countdownBg = Color.alphaBlend(
+      countdownColor.withValues(alpha: isDark ? 0.14 : 0.12),
+      isDark ? colors.surfaceContainerLowest : colors.surfaceContainerLow,
+    );
 
     return GlassContainer(
-      borderRadius: 16,
+      borderRadius: AppShapes.card,
       padding: const EdgeInsets.all(12),
       child: Row(
         children: [
@@ -1175,7 +1251,7 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
             url: item.posterUrl ?? '',
             width: 80,
             height: 115,
-            radius: 12,
+            radius: AppShapes.md,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1192,33 +1268,45 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                       Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
                             decoration: BoxDecoration(
-                              color: typeBackground.withValues(alpha: 0.8),
-                              borderRadius: BorderRadius.circular(6),
+                              color: typeBackground,
+                              borderRadius: BorderRadius.circular(
+                                AppShapes.pill,
+                              ),
                             ),
                             child: Text(
                               item.isMovie ? 'Movie' : 'Series',
                               style: TextStyle(
-                                fontSize: 10.5,
+                                fontSize: AppTextSize.micro,
                                 fontWeight: FontWeight.w700,
-                                color: typeColor,
+                                color: typeForeground,
                               ),
                             ),
                           ),
                           const SizedBox(width: 6),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
                             decoration: BoxDecoration(
-                              color: countdownColor.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: countdownColor.withValues(alpha: 0.35)),
+                              color: countdownBg,
+                              borderRadius: BorderRadius.circular(
+                                AppShapes.pill,
+                              ),
                             ),
                             child: Text(
                               countdown,
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: AppTextSize.micro,
                                 fontWeight: FontWeight.w800,
+                                fontFeatures: const <FontFeature>[
+                                  FontFeature.tabularFigures(),
+                                ],
                                 color: countdownColor,
                               ),
                             ),
@@ -1231,7 +1319,7 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 14.5,
+                          fontSize: AppTextSize.body,
                           fontWeight: FontWeight.w700,
                           height: 1.2,
                         ),
@@ -1240,7 +1328,7 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                       Text(
                         item.subtitle,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppTextSize.small,
                           fontWeight: FontWeight.w600,
                           color: colors.primary,
                         ),
@@ -1251,7 +1339,10 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                       Text(
                         _formatDayMonthYear(item.date),
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: AppTextSize.caption,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
                           color: colors.onSurfaceVariant,
                         ),
                       ),
@@ -1259,51 +1350,62 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                   ),
                   Row(
                     children: [
-                      GestureDetector(
-                        onTap: () => _playTrailer(
-                          item.title,
-                          item.show?.id ?? item.discoverItem?.id,
-                          item.isMovie,
-                        ),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: colors.primary,
-                            borderRadius: BorderRadius.circular(8),
+                      Material(
+                        color: colors.primary,
+                        shape: const StadiumBorder(),
+                        child: InkWell(
+                          customBorder: const StadiumBorder(),
+                          onTap: () => _playTrailer(
+                            item.title,
+                            item.show?.id ?? item.discoverItem?.id,
+                            item.isMovie,
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.play_arrow_rounded, size: 14, color: colors.onPrimary),
-                              const SizedBox(width: 3),
-                              Text(
-                                'Trailer',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 5,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.play_arrow_rounded,
+                                  size: 14,
                                   color: colors.onPrimary,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 3),
+                                Text(
+                                  'Trailer',
+                                  style: TextStyle(
+                                    fontSize: AppTextSize.caption,
+                                    fontWeight: FontWeight.w700,
+                                    color: colors.onPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
-                      GestureDetector(
-                        onTap: () => _openItem(item),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: colors.surfaceContainerHighest.withValues(alpha: 0.4),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.25)),
-                          ),
-                          child: Text(
-                            'Details',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: colors.onSurface,
+                      Material(
+                        color: colors.surfaceContainerHighest,
+                        shape: const StadiumBorder(),
+                        child: InkWell(
+                          customBorder: const StadiumBorder(),
+                          onTap: () => _openItem(item),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 5,
+                            ),
+                            child: Text(
+                              'Details',
+                              style: TextStyle(
+                                fontSize: AppTextSize.caption,
+                                fontWeight: FontWeight.w600,
+                                color: colors.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ),
@@ -1355,22 +1457,46 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
     final slivers = <Widget>[];
 
     if (todayTomorrow.isNotEmpty) {
-      slivers.add(_buildSectionHeader('🔥 TODAY & TOMORROW', todayTomorrow.length, const Color(0xFFEF4444)));
+      slivers.add(
+        _buildSectionHeader(
+          '🔥 TODAY & TOMORROW',
+          todayTomorrow.length,
+          AppColors.accentRed,
+        ),
+      );
       slivers.add(_buildSectionList(todayTomorrow, colors, theme));
     }
 
     if (thisWeek.isNotEmpty) {
-      slivers.add(_buildSectionHeader('⚡ THIS WEEK', thisWeek.length, const Color(0xFFF59E0B)));
+      slivers.add(
+        _buildSectionHeader(
+          '⚡ THIS WEEK',
+          thisWeek.length,
+          AppColors.accentAmber,
+        ),
+      );
       slivers.add(_buildSectionList(thisWeek, colors, theme));
     }
 
     if (thisMonth.isNotEmpty) {
-      slivers.add(_buildSectionHeader('🗓️ THIS MONTH', thisMonth.length, const Color(0xFF3B82F6)));
+      slivers.add(
+        _buildSectionHeader(
+          '🗓️ THIS MONTH',
+          thisMonth.length,
+          AppColors.accentBlue,
+        ),
+      );
       slivers.add(_buildSectionList(thisMonth, colors, theme));
     }
 
     if (later.isNotEmpty) {
-      slivers.add(_buildSectionHeader('🔮 LATER & ANNOUNCED', later.length, const Color(0xFF8B5CF6)));
+      slivers.add(
+        _buildSectionHeader(
+          '🔮 LATER & ANNOUNCED',
+          later.length,
+          AppColors.accentViolet,
+        ),
+      );
       slivers.add(_buildSectionList(later, colors, theme));
     }
 
@@ -1386,7 +1512,7 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
             Text(
               title,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: AppTextSize.caption,
                 fontWeight: FontWeight.w800,
                 color: accent,
                 letterSpacing: 0.5,
@@ -1397,12 +1523,12 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
               decoration: BoxDecoration(
                 color: accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppShapes.sm),
               ),
               child: Text(
                 '$count',
                 style: TextStyle(
-                  fontSize: 10,
+                  fontSize: AppTextSize.micro,
                   fontWeight: FontWeight.w700,
                   color: accent,
                 ),
@@ -1414,7 +1540,11 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
     );
   }
 
-  Widget _buildSectionList(List<_AgendaItem> items, ColorScheme colors, ThemeData theme) {
+  Widget _buildSectionList(
+    List<_AgendaItem> items,
+    ColorScheme colors,
+    ThemeData theme,
+  ) {
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       sliver: SliverList(
@@ -1430,32 +1560,48 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
   // AGENDA CARD (Matching Watcher's standard _ShowRow height and layout)
   // ==========================================================
 
-  Widget _buildAgendaCard(_AgendaItem item, ColorScheme colors, ThemeData theme) {
+  Widget _buildAgendaCard(
+    _AgendaItem item,
+    ColorScheme colors,
+    ThemeData theme,
+  ) {
     final countdown = _getCountdownText(item.date);
-    final countdownColor = _getCountdownColor(item.date, colors);
+    final countdownColor = _getCountdownColor(
+      item.date,
+      colors,
+      theme.brightness,
+    );
     final provider = context.watch<ShowProvider>();
-    final isAdding = _addingIds.contains('${item.discoverItem?.mediaType}_${item.discoverItem?.id}');
-
-    final typeColor = item.isMovie
-        ? const Color(0xFF9C28B4)
-        : const Color(0xFF269CDE);
+    final isAdding = _addingIds.contains(
+      '${item.discoverItem?.mediaType}_${item.discoverItem?.id}',
+    );
+    final isDark = theme.brightness == Brightness.dark;
 
     final typeBackground = item.isMovie
-        ? const Color(0xFFF6DFF7)
-        : const Color(0xFFDDF3FF);
+        ? colors.tertiaryContainer
+        : colors.primaryContainer;
+    final typeForeground = item.isMovie
+        ? colors.onTertiaryContainer
+        : colors.onPrimaryContainer;
+    final countdownBg = Color.alphaBlend(
+      countdownColor.withValues(alpha: isDark ? 0.24 : 0.14),
+      colors.surfaceContainerHighest,
+    );
 
-    final alreadyInWatchlist = item.discoverItem != null &&
+    final alreadyInWatchlist =
+        item.discoverItem != null &&
         provider.findLibraryMatchForTmdb(
-          tmdbId: item.discoverItem!.id,
-          mediaType: item.discoverItem!.mediaType,
-          title: item.discoverItem!.title,
-          yearText: item.discoverItem!.year,
-        ) != null;
+              tmdbId: item.discoverItem!.id,
+              mediaType: item.discoverItem!.mediaType,
+              title: item.discoverItem!.title,
+              yearText: item.discoverItem!.year,
+            ) !=
+            null;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: GlassContainer(
-        borderRadius: 16,
+        borderRadius: AppShapes.card,
         padding: const EdgeInsets.all(10),
         onTap: () => _openItem(item),
         child: SizedBox(
@@ -1467,7 +1613,7 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                 url: item.posterUrl ?? '',
                 width: 80,
                 height: 115,
-                radius: 12,
+                radius: AppShapes.md,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1482,33 +1628,45 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
                               decoration: BoxDecoration(
-                                color: typeBackground.withValues(alpha: 0.8),
-                                borderRadius: BorderRadius.circular(6),
+                                color: typeBackground,
+                                borderRadius: BorderRadius.circular(
+                                  AppShapes.pill,
+                                ),
                               ),
                               child: Text(
                                 item.isMovie ? 'Movie' : 'Series',
                                 style: TextStyle(
-                                  fontSize: 10.5,
+                                  fontSize: AppTextSize.micro,
                                   fontWeight: FontWeight.w700,
-                                  color: typeColor,
+                                  color: typeForeground,
                                 ),
                               ),
                             ),
                             const SizedBox(width: 6),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
                               decoration: BoxDecoration(
-                                color: countdownColor.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: countdownColor.withValues(alpha: 0.35)),
+                                color: countdownBg,
+                                borderRadius: BorderRadius.circular(
+                                  AppShapes.pill,
+                                ),
                               ),
                               child: Text(
                                 countdown,
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: AppTextSize.micro,
                                   fontWeight: FontWeight.w800,
+                                  fontFeatures: const <FontFeature>[
+                                    FontFeature.tabularFigures(),
+                                  ],
                                   color: countdownColor,
                                 ),
                               ),
@@ -1521,7 +1679,7 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 14.5,
+                            fontSize: AppTextSize.body,
                             fontWeight: FontWeight.w700,
                             height: 1.2,
                           ),
@@ -1530,7 +1688,7 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                         Text(
                           item.subtitle,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: AppTextSize.small,
                             fontWeight: FontWeight.w600,
                             color: colors.primary,
                           ),
@@ -1541,7 +1699,7 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                         Text(
                           _formatDayMonthYear(item.date),
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: AppTextSize.caption,
                             color: colors.onSurfaceVariant,
                           ),
                         ),
@@ -1552,14 +1710,23 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                         spacing: 4,
                         children: item.tags.take(2).map((t) {
                           return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
-                              color: colors.surfaceContainerHighest.withValues(alpha: 0.4),
-                              borderRadius: BorderRadius.circular(4),
+                              color: colors.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(
+                                AppShapes.pill,
+                              ),
                             ),
                             child: Text(
                               '#$t',
-                              style: TextStyle(fontSize: 9.5, color: colors.primary, fontWeight: FontWeight.w600),
+                              style: TextStyle(
+                                fontSize: AppTextSize.micro,
+                                color: colors.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           );
                         }).toList(),
@@ -1574,7 +1741,11 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   IconButton(
-                    icon: Icon(Icons.play_circle_outline_rounded, color: colors.primary, size: 22),
+                    icon: Icon(
+                      Icons.play_circle_outline_rounded,
+                      color: colors.primary,
+                      size: 22,
+                    ),
                     tooltip: 'Watch Trailer',
                     visualDensity: VisualDensity.compact,
                     onPressed: () => _playTrailer(
@@ -1589,28 +1760,41 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
                         item.reminderEnabled
                             ? Icons.notifications_active_rounded
                             : Icons.notifications_none_rounded,
-                        color: item.reminderEnabled ? const Color(0xFFD97706) : colors.onSurfaceVariant,
+                        color: item.reminderEnabled
+                            ? AppColors.accentAmberDeep
+                            : colors.onSurfaceVariant,
                         size: 20,
                       ),
-                      tooltip: item.reminderEnabled ? 'Reminder Active' : 'Set Reminder',
+                      tooltip: item.reminderEnabled
+                          ? 'Reminder Active'
+                          : 'Set Reminder',
                       visualDensity: VisualDensity.compact,
                       onPressed: () => _toggleItemReminder(item),
                     )
                   else if (item.discoverItem != null)
                     alreadyInWatchlist
-                        ? Icon(Icons.check_circle_rounded, color: colors.primary, size: 20)
+                        ? Icon(
+                            Icons.check_circle_rounded,
+                            color: colors.primary,
+                            size: 20,
+                          )
                         : isAdding
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : IconButton(
-                                icon: Icon(Icons.add_circle_outline_rounded, color: colors.primary, size: 20),
-                                tooltip: 'Add to Watchlist',
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () => _addDiscoverItemToLibrary(item.discoverItem!),
-                              ),
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : IconButton(
+                            icon: Icon(
+                              Icons.add_circle_outline_rounded,
+                              color: colors.primary,
+                              size: 20,
+                            ),
+                            tooltip: 'Add to Watchlist',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () =>
+                                _addDiscoverItemToLibrary(item.discoverItem!),
+                          ),
                 ],
               ),
             ],
@@ -1636,7 +1820,8 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
         !show.movieReminderEnabled,
       );
       if (mounted) {
-        final enabled = res == EpisodeReminderResult.scheduled ||
+        final enabled =
+            res == EpisodeReminderResult.scheduled ||
             res == EpisodeReminderResult.enabledWaitingForEpisode;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -1654,7 +1839,8 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
         !show.episodeReminderEnabled,
       );
       if (mounted) {
-        final enabled = res == EpisodeReminderResult.scheduled ||
+        final enabled =
+            res == EpisodeReminderResult.scheduled ||
             res == EpisodeReminderResult.enabledWaitingForEpisode;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -1712,45 +1898,19 @@ class _ReleaseCalendarScreenState extends State<ReleaseCalendarScreen> {
   // ==========================================================
 
   Widget _buildEmptyState(ColorScheme colors, ThemeData theme) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ScallopBadge(
-              icon: Icons.event_available_rounded,
-              color: colors.primary,
-              size: 76,
-              iconSize: 38,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              _selectedDate != null
-                  ? 'No Releases on ${_formatDayMonthYear(_selectedDate!)}'
-                  : _selectedTab == 0
-                      ? 'No Upcoming Releases in Watchlist'
-                      : 'No Discover Releases Found',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              _selectedDate != null
-                  ? 'Tap "Clear Date" above to view the full upcoming release timeline.'
-                  : _selectedTab == 0
-                      ? 'Switch to the "Global Discover" tab to discover upcoming movie & TV premieres!'
-                      : 'Pull down to refresh or check your internet connection.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: colors.onSurfaceVariant,
-                fontSize: 13,
-              ),
-            ),
-          ],
-        ),
-      ),
+    return ExpressiveEmptyState(
+      icon: Icons.event_available_rounded,
+      padding: const EdgeInsets.all(32),
+      title: _selectedDate != null
+          ? 'No Releases on ${_formatDayMonthYear(_selectedDate!)}'
+          : _selectedTab == 0
+          ? 'No Upcoming Releases in Watchlist'
+          : 'No Discover Releases Found',
+      message: _selectedDate != null
+          ? 'Tap "Clear Date" above to view the full upcoming release timeline.'
+          : _selectedTab == 0
+          ? 'Switch to the "Global Discover" tab to discover upcoming movie & TV premieres!'
+          : 'Pull down to refresh or check your internet connection.',
     );
   }
 }

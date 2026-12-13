@@ -1,8 +1,12 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/app_update_service.dart';
+import 'expressive_shapes.dart';
+import 'expressive_sheet.dart';
+import '../theme/app_text.dart';
+import '../theme/app_shapes.dart';
+import '../theme/app_colors.dart';
 
 class UpdateCheckerModal extends StatefulWidget {
   final String currentVersion;
@@ -19,12 +23,12 @@ class UpdateCheckerModal extends StatefulWidget {
     required String currentVersion,
     required String buildNumber,
   }) {
-    showModalBottomSheet(
+    showExpressiveModalSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => UpdateCheckerModal(
+      title: 'Update Checker',
+      subtitle: 'GitHub Releases live version check',
+      maxHeightFraction: 0.85,
+      body: UpdateCheckerModal(
         currentVersion: currentVersion,
         buildNumber: buildNumber,
       ),
@@ -109,7 +113,9 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('UpdateCheckerModal._launchUrl: $e');
+    }
   }
 
   String _formatDate(DateTime? dt) {
@@ -135,129 +141,6 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final primary = colors.primary;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(30),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-          child: Container(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.85,
-            ),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? const Color(0xFF0B1220).withValues(alpha: 0.92)
-                  : Colors.white.withValues(alpha: 0.92),
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.15)
-                    : Colors.black.withValues(alpha: 0.08),
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.40 : 0.12),
-                  blurRadius: 32,
-                  offset: const Offset(0, 14),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: 10),
-
-                // Handle bar
-                Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colors.onSurface.withValues(alpha: 0.20),
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                ),
-
-                // Header
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 14, 10, 12),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: primary.withValues(alpha: 0.13),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: primary.withValues(alpha: 0.20)),
-                        ),
-                        child: Icon(
-                          Icons.system_update_alt_rounded,
-                          color: primary,
-                          size: 21,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Update Checker',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.3,
-                                color: colors.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'GitHub Releases live version check',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Close',
-                        onPressed: () => Navigator.pop(context),
-                        icon: Icon(
-                          Icons.close_rounded,
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                Divider(height: 1, color: colors.outline.withValues(alpha: 0.10)),
-
-                Flexible(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
-                    child: _buildContent(context),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildContent(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final primary = colors.primary;
 
     if (_isChecking) {
@@ -273,19 +156,8 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
                   width: 76,
                   height: 76,
                   decoration: BoxDecoration(
-                    color: primary.withValues(alpha: 0.12),
+                    color: colors.primaryContainer,
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: primary.withValues(alpha: 0.35),
-                      width: 2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: primary.withValues(alpha: 0.20),
-                        blurRadius: 20,
-                        spreadRadius: 2,
-                      ),
-                    ],
                   ),
                   child: Center(
                     child: SizedBox(
@@ -303,7 +175,7 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
               Text(
                 'Checking for Updates...',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: AppTextSize.bodyLarge,
                   fontWeight: FontWeight.w700,
                   color: colors.onSurface,
                 ),
@@ -312,7 +184,7 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
               Text(
                 'Connecting to GitHub Releases API',
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppTextSize.small,
                   color: colors.onSurfaceVariant,
                 ),
               ),
@@ -329,22 +201,23 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
             width: double.infinity,
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: Colors.amber.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.amber.withValues(alpha: 0.28)),
+              color: colors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(AppShapes.featureTile),
             ),
             child: Column(
               children: [
-                Icon(
-                  Icons.wifi_off_rounded,
-                  size: 40,
-                  color: Colors.amber.shade700,
+                ExpressivePolygonBadge(
+                  icon: Icons.wifi_off_rounded,
+                  color: AppColors.warning(Theme.of(context).brightness),
+                  polygon: ExpressivePolygon.pentagon,
+                  size: 58,
+                  iconSize: 28,
                 ),
                 const SizedBox(height: 12),
                 Text(
                   'Check Failed',
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: AppTextSize.bodyLarge,
                     fontWeight: FontWeight.w800,
                     color: colors.onSurface,
                   ),
@@ -354,7 +227,7 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
                   _errorMessage!,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppTextSize.small,
                     height: 1.4,
                     color: colors.onSurfaceVariant,
                   ),
@@ -367,12 +240,11 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => _launchUrl(AppUpdateService.githubReleasesUrl),
+                  onPressed: () =>
+                      _launchUrl(AppUpdateService.githubReleasesUrl),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                   icon: const Icon(Icons.open_in_new_rounded, size: 18),
                   label: const Text('Open GitHub'),
@@ -380,16 +252,11 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: ElevatedButton.icon(
+                child: FilledButton.icon(
                   onPressed: _checkForUpdates,
-                  style: ElevatedButton.styleFrom(
+                  style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 13),
-                    backgroundColor: primary,
-                    foregroundColor: colors.onPrimary,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                   icon: const Icon(Icons.refresh_rounded, size: 18),
                   label: const Text('Retry'),
@@ -407,68 +274,48 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Update Available Banner
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  primary.withValues(alpha: 0.18),
-                  Colors.green.withValues(alpha: 0.12),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: primary.withValues(alpha: 0.40)),
+              color: colors.primaryContainer,
+              borderRadius: BorderRadius.circular(AppShapes.card),
             ),
             child: Row(
               children: [
-                Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color: primary.withValues(alpha: 0.20),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: primary.withValues(alpha: 0.50)),
-                  ),
-                  child: Icon(
-                    Icons.new_releases_rounded,
-                    color: primary,
-                    size: 26,
-                  ),
+                ExpressivePolygonBadge(
+                  icon: Icons.new_releases_rounded,
+                  color: colors.onPrimaryContainer,
+                  backgroundColor: colors.surfaceContainerLowest,
+                  polygon: ExpressivePolygon.sunny,
+                  size: 50,
+                  iconSize: 26,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.green.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(100),
-                              border: Border.all(
-                                color: Colors.green.withValues(alpha: 0.45),
-                              ),
-                            ),
-                            child: const Text(
-                              'UPDATE AVAILABLE',
-                              style: TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.5,
-                                color: Colors.green,
-                              ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerLowest,
+                          borderRadius: BorderRadius.circular(AppShapes.pill),
+                        ),
+                        child: Text(
+                          'UPDATE AVAILABLE',
+                          style: TextStyle(
+                            fontSize: AppTextSize.micro,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.5,
+                            color: AppColors.success(
+                              Theme.of(context).brightness,
                             ),
                           ),
-                        ],
+                        ),
                       ),
                       const SizedBox(height: 5),
                       Text(
@@ -476,9 +323,9 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
                             ? release.title
                             : 'Watcher ${release.tagName}',
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: AppTextSize.bodyLarge,
                           fontWeight: FontWeight.w800,
-                          color: colors.onSurface,
+                          color: colors.onPrimaryContainer,
                         ),
                       ),
                     ],
@@ -490,13 +337,11 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
 
           const SizedBox(height: 14),
 
-          // Version comparison card
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: colors.onSurface.withValues(alpha: 0.04),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: colors.outline.withValues(alpha: 0.08)),
+              color: colors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(AppShapes.row),
             ),
             child: Row(
               children: [
@@ -507,7 +352,7 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
                       Text(
                         'CURRENT',
                         style: TextStyle(
-                          fontSize: 9.5,
+                          fontSize: AppTextSize.micro,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
                           color: colors.onSurfaceVariant,
@@ -517,19 +362,18 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
                       Text(
                         widget.currentVersion,
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: AppTextSize.body,
                           fontWeight: FontWeight.w700,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
                           color: colors.onSurface,
                         ),
                       ),
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.arrow_forward_rounded,
-                  size: 18,
-                  color: primary,
-                ),
+                Icon(Icons.arrow_forward_rounded, size: 18, color: primary),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -537,7 +381,7 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
                       Text(
                         'LATEST',
                         style: TextStyle(
-                          fontSize: 9.5,
+                          fontSize: AppTextSize.micro,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
                           color: primary,
@@ -547,8 +391,11 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
                       Text(
                         release.tagName,
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: AppTextSize.body,
                           fontWeight: FontWeight.w800,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
                           color: primary,
                         ),
                       ),
@@ -561,7 +408,6 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
 
           const SizedBox(height: 12),
 
-          // Meta info pills
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -582,40 +428,38 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
                 _InfoChip(
                   icon: Icons.download_rounded,
                   label: '${release.downloadCount} downloads',
-                  color: Colors.green,
+                  color: AppColors.success(Theme.of(context).brightness),
                 ),
             ],
           ),
 
-          // Release Notes box
           if (release.releaseNotes.isNotEmpty) ...[
             const SizedBox(height: 16),
             Text(
-              'What\'s New in ${release.tagName}',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: colors.onSurface,
+              'WHAT\'S NEW IN ${release.tagName.toUpperCase()}',
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.0,
+                color: primary,
               ),
             ),
             const SizedBox(height: 8),
             Container(
               constraints: const BoxConstraints(maxHeight: 180),
               width: double.infinity,
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: colors.onSurface.withValues(alpha: 0.035),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: colors.outline.withValues(alpha: 0.08)),
+                color: colors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(AppShapes.row),
               ),
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
                 child: Text(
                   release.releaseNotes,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppTextSize.small,
                     height: 1.45,
-                    color: colors.onSurface.withValues(alpha: 0.85),
+                    color: colors.onSurface,
                   ),
                 ),
               ),
@@ -624,25 +468,19 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
 
           const SizedBox(height: 20),
 
-          // Action Buttons
           SizedBox(
             width: double.infinity,
-            child: ElevatedButton.icon(
+            child: FilledButton.icon(
               onPressed: () => _launchUrl(release.directDownloadUrl),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 15),
-                backgroundColor: primary,
-                foregroundColor: colors.onPrimary,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                ),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: const StadiumBorder(),
               ),
               icon: const Icon(Icons.download_rounded, size: 20),
               label: Text(
                 'Download APK (${release.tagName})',
                 style: const TextStyle(
-                  fontSize: 14.5,
+                  fontSize: AppTextSize.body,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -655,9 +493,7 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
               onPressed: () => _launchUrl(release.releasePageUrl),
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                ),
+                shape: const StadiumBorder(),
               ),
               icon: const Icon(Icons.open_in_new_rounded, size: 18),
               label: const Text('View Release on GitHub'),
@@ -667,7 +503,6 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
       );
     }
 
-    // Up to Date State
     final release = _latestRelease;
     return Column(
       children: [
@@ -675,31 +510,23 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
           decoration: BoxDecoration(
-            color: Colors.green.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: Colors.green.withValues(alpha: 0.28)),
+            color: colors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(AppShapes.card),
           ),
           child: Column(
             children: [
-              Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: Colors.green.withValues(alpha: 0.16),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.green.withValues(alpha: 0.40)),
-                ),
-                child: const Icon(
-                  Icons.verified_rounded,
-                  size: 32,
-                  color: Colors.green,
-                ),
+              ExpressivePolygonBadge(
+                icon: Icons.verified_rounded,
+                color: AppColors.success(Theme.of(context).brightness),
+                polygon: ExpressivePolygon.cookie9,
+                size: 62,
+                iconSize: 30,
               ),
               const SizedBox(height: 14),
               Text(
                 'You\'re Up to Date!',
                 style: TextStyle(
-                  fontSize: 17,
+                  fontSize: AppTextSize.bodyLarge,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.2,
                   color: colors.onSurface,
@@ -710,7 +537,7 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
                 'Watcher ${widget.currentVersion} is currently the latest version available.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppTextSize.small,
                   height: 1.4,
                   color: colors.onSurfaceVariant,
                 ),
@@ -722,15 +549,17 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: colors.onSurface.withValues(alpha: 0.04),
-                  borderRadius: BorderRadius.circular(100),
-                  border: Border.all(color: colors.outline.withValues(alpha: 0.08)),
+                  color: colors.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(AppShapes.pill),
                 ),
                 child: Text(
                   'Build ${widget.buildNumber} • GitHub Release synchronized',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: AppTextSize.caption,
                     fontWeight: FontWeight.w600,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
                     color: colors.onSurfaceVariant,
                   ),
                 ),
@@ -750,9 +579,7 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
                 ),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 13),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  shape: const StadiumBorder(),
                 ),
                 icon: const Icon(Icons.history_rounded, size: 18),
                 label: const Text('All Releases'),
@@ -760,16 +587,11 @@ class _UpdateCheckerModalState extends State<UpdateCheckerModal>
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: ElevatedButton.icon(
+              child: FilledButton.icon(
                 onPressed: _checkForUpdates,
-                style: ElevatedButton.styleFrom(
+                style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 13),
-                  backgroundColor: primary,
-                  foregroundColor: colors.onPrimary,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  shape: const StadiumBorder(),
                 ),
                 icon: const Icon(Icons.refresh_rounded, size: 18),
                 label: const Text('Check Again'),
@@ -798,11 +620,10 @@ class _InfoChip extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
       decoration: BoxDecoration(
-        color: colors.onSurface.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(100),
-        border: Border.all(color: colors.outline.withValues(alpha: 0.08)),
+        color: colors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppShapes.pill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -812,8 +633,9 @@ class _InfoChip extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: AppTextSize.caption,
               fontWeight: FontWeight.w600,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
               color: colors.onSurface,
             ),
           ),

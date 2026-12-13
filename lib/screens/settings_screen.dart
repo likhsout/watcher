@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -7,15 +5,20 @@ import 'package:provider/provider.dart';
 import '../models/changelog_item.dart';
 import '../providers/settings_provider.dart';
 import '../providers/show_provider.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_shapes.dart';
+import '../theme/app_theme.dart';
 import '../widgets/expressive_motion.dart';
+import '../widgets/expressive_shapes.dart';
+import '../widgets/expressive_sheet.dart';
 import '../widgets/glass_container.dart';
-import '../widgets/scallop_badge.dart';
 import '../widgets/section_header.dart';
 import '../widgets/update_checker_modal.dart';
 import 'appearance_screen.dart';
 import 'data_backup_screen.dart';
 import 'github_info_screen.dart';
 import 'release_calendar_screen.dart';
+import '../theme/app_text.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -51,7 +54,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _appVersion = 'v${info.version}';
         _buildNumber = info.buildNumber;
       });
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('SettingsScreen._loadAppInfo: $e');
+    }
   }
 
   // ==========================================================
@@ -80,147 +85,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _showChangelogModal() {
     final changelogs = ChangelogData.changelogsFor(_appVersion);
 
-    showModalBottomSheet(
+    showExpressiveModalSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) {
-        final theme = Theme.of(context);
-        final colors = theme.colorScheme;
-        final isDark = theme.brightness == Brightness.dark;
-        final primary = colors.primary;
-
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(30),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-              child: Container(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.of(context).size.height * 0.84,
-                ),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF0B1220).withValues(alpha: 0.90)
-                      : Colors.white.withValues(alpha: 0.90),
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.15)
-                        : Colors.black.withValues(alpha: 0.08),
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.12),
-                      blurRadius: 32,
-                      offset: const Offset(0, 14),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    const SizedBox(height: 10),
-
-                    Container(
-                      width: 38,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: colors.onSurface.withValues(alpha: 0.20),
-                        borderRadius: BorderRadius.circular(100),
-                      ),
-                    ),
-
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 16, 10, 14),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: primary.withValues(alpha: 0.13),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: primary.withValues(alpha: 0.20),
-                              ),
-                            ),
-                            child: Icon(
-                              Icons.auto_awesome_rounded,
-                              color: primary,
-                              size: 21,
-                            ),
-                          ),
-
-                          const SizedBox(width: 12),
-
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'What\'s New',
-                                  style: TextStyle(
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.3,
-                                    color: colors.onSurface,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Release history and improvements',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          IconButton(
-                            tooltip: 'Close',
-                            onPressed: () {
-                              Navigator.pop(context);
-                            },
-                            icon: Icon(
-                              Icons.close_rounded,
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    Divider(height: 1, color: colors.outline.withValues(alpha: 0.10)),
-
-                    Expanded(
-                      child: ListView.builder(
-                        physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                        itemCount: changelogs.length,
-                        itemBuilder: (context, index) {
-                          final item = changelogs[index];
-
-                          return _ReleaseTimelineItem(
-                            item: item,
-                            isLatest: index == 0,
-                            isLast: index == changelogs.length - 1,
-                            primary: primary,
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
+      title: "What's New",
+      subtitle: 'Release history and improvements',
+      maxHeightFraction: 0.84,
+      body: Builder(
+        builder: (sheetContext) {
+          final primary = Theme.of(sheetContext).colorScheme.primary;
+          return Column(
+            children: List<Widget>.generate(changelogs.length, (index) {
+              return _ReleaseTimelineItem(
+                item: changelogs[index],
+                isLatest: index == 0,
+                isLast: index == changelogs.length - 1,
+                primary: primary,
+              );
+            }),
+          );
+        },
+      ),
     );
   }
 
@@ -246,25 +130,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ThemeMode.system => 'System',
     };
 
+    final paletteText = settings.dynamicColorEnabled
+        ? 'Dynamic Color'
+        : AppTheme.getPaletteName(settings.selectedPalette);
+
     return SafeArea(
       bottom: false,
       child: ListView(
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 130),
         children: [
-          Text(
-            'Settings',
-            style: theme.textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.6,
-            ),
-          ),
+          Text('Settings', style: theme.textTheme.headlineMedium),
 
           const SizedBox(height: 5),
 
           Text(
             'Customize Watcher and manage your library.',
-            style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
           ),
 
           const SizedBox(height: 18),
@@ -276,7 +160,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: _SettingsGradientTile(
                     icon: Icons.calendar_month_rounded,
                     label: 'Release Calendar',
-                    colors: const <Color>[Color(0xFF2563EB), Color(0xFF0EA5E9)],
+                    polygon: ExpressivePolygon.sunny,
+                    backgroundColor: colors.primaryContainer,
+                    foregroundColor: colors.onPrimaryContainer,
                     onTap: () {
                       Navigator.push(
                         context,
@@ -292,7 +178,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: _SettingsGradientTile(
                     icon: Icons.cloud_sync_rounded,
                     label: 'Data & Backup',
-                    colors: const <Color>[Color(0xFF0D9488), Color(0xFF14B8A6)],
+                    polygon: ExpressivePolygon.cookie7,
+                    backgroundColor: colors.secondaryContainer,
+                    foregroundColor: colors.onSecondaryContainer,
                     onTap: () {
                       Navigator.push(
                         context,
@@ -306,10 +194,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: _SettingsGradientTile(
-                    icon: Icons.folder_special_rounded,
-                    label: 'GitHub Info',
-                    colors: const <Color>[Color(0xFF7C3AED), Color(0xFFA855F7)],
-                    onTap: _openGithubInfoScreen,
+                    icon: Icons.palette_outlined,
+                    label: 'Appearance',
+                    polygon: ExpressivePolygon.clover4,
+                    backgroundColor: colors.tertiaryContainer,
+                    foregroundColor: colors.onTertiaryContainer,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const AppearanceScreen(),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],
@@ -322,29 +219,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
           // WATCHER CARD
           // ==================================================
           GlassContainer(
-            borderRadius: 24,
+            borderRadius: AppShapes.card,
             padding: const EdgeInsets.all(16),
-            opacity: 0.13,
-            borderColor: primary.withValues(alpha: 0.18),
             child: Column(
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 54,
-                      height: 54,
-                      decoration: BoxDecoration(
-                        color: primary.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(17),
-                        border: Border.all(
-                          color: primary.withValues(alpha: 0.18),
-                        ),
-                      ),
-                      child: Icon(
-                        Icons.movie_filter_rounded,
-                        size: 28,
-                        color: primary,
-                      ),
+                    ExpressivePolygonBadge(
+                      icon: Icons.movie_filter_rounded,
+                      color: colors.onPrimaryContainer,
+                      backgroundColor: colors.primaryContainer,
+                      polygon: ExpressivePolygon.cookie9,
+                      size: 54,
+                      iconSize: 28,
                     ),
 
                     const SizedBox(width: 14),
@@ -353,63 +240,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Watcher',
-                            style: TextStyle(
-                              fontSize: 18,
+                            style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w800,
-                              letterSpacing: -0.2,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             'Personal movie & series tracker',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: colors.onSurfaceVariant,
-                            ),
+                            style: theme.textTheme.bodySmall,
                           ),
                         ],
-                      ),
-                    ),
-
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: _openGithubInfoScreen,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: primary.withValues(alpha: 0.09),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: primary.withValues(alpha: 0.20),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.code_rounded,
-                                size: 14,
-                                color: primary,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'GitHub',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
                       ),
                     ),
                   ],
@@ -423,31 +265,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: colors.onSurface.withValues(alpha: 0.035),
-                    borderRadius: BorderRadius.circular(15),
-                    border: Border.all(
-                      color: colors.outline.withValues(alpha: 0.07),
-                    ),
+                    color: colors.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(AppShapes.row),
                   ),
                   child: Row(
                     children: [
                       Expanded(
-                        child: _AppStat(
-                          label: 'Version',
-                          value: _appVersion,
-                        ),
+                        child: _AppStat(label: 'Version', value: _appVersion),
                       ),
 
-                      _MiniDivider(color: colors.outline.withValues(alpha: 0.12)),
+                      _MiniDivider(color: colors.outlineVariant),
 
                       Expanded(
-                        child: _AppStat(
-                          label: 'Build',
-                          value: _buildNumber,
-                        ),
+                        child: _AppStat(label: 'Build', value: _buildNumber),
                       ),
 
-                      _MiniDivider(color: colors.outline.withValues(alpha: 0.12)),
+                      _MiniDivider(color: colors.outlineVariant),
 
                       Expanded(
                         child: _AppStat(
@@ -469,7 +302,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       child: _WatcherQuickAction(
                         icon: Icons.auto_awesome_rounded,
                         label: 'Release Notes',
-                        accent: Colors.purpleAccent,
+                        accent: colors.tertiary,
                         onTap: _showChangelogModal,
                       ),
                     ),
@@ -489,7 +322,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       child: _WatcherQuickAction(
                         icon: Icons.folder_special_rounded,
                         label: 'GitHub Info',
-                        accent: Colors.teal,
+                        accent: colors.secondary,
                         onTap: _openGithubInfoScreen,
                       ),
                     ),
@@ -499,37 +332,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
 
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
 
           // ==================================================
-          // APPEARANCE
+          // APPEARANCE (Card Restraint: clean borderless directory rows)
           // ==================================================
           const SectionHeader(
             title: 'Appearance',
             subtitle: 'Personalize how Watcher looks and feels.',
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
 
-          GlassContainer(
-            borderRadius: 24,
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            opacity: 0.09,
-            child: _SettingsNavigationRow(
-              icon: Icons.palette_outlined,
-              title: 'Theme & Appearance',
-              subtitle: '$modeText mode active',
-              accent: primary,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AppearanceScreen()),
-                );
-              },
-            ),
+          _SettingsNavigationRow(
+            icon: Icons.palette_outlined,
+            title: 'Theme & Appearance',
+            subtitle: '$modeText • $paletteText',
+            iconColor: colors.onPrimaryContainer,
+            iconBackground: colors.primaryContainer,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AppearanceScreen()),
+              );
+            },
           ),
 
-          const SizedBox(height: 28),
+          const SizedBox(height: 20),
 
           // ==================================================
           // DATA & BACKUP
@@ -539,24 +368,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: 'Protect and manage your local library.',
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
 
-          GlassContainer(
-            borderRadius: 24,
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            opacity: 0.09,
-            child: _SettingsNavigationRow(
-              icon: Icons.cloud_sync_outlined,
-              title: 'Data & Backup',
-              subtitle: 'Backup, restore, CSV & offline posters',
-              accent: Colors.teal,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const DataBackupScreen()),
-                );
-              },
-            ),
+          _SettingsNavigationRow(
+            icon: Icons.cloud_sync_outlined,
+            title: 'Data & Backup',
+            subtitle: 'Backup, restore, CSV & offline posters',
+            iconColor: colors.onSecondaryContainer,
+            iconBackground: colors.secondaryContainer,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const DataBackupScreen()),
+              );
+            },
           ),
 
           const SizedBox(height: 30),
@@ -567,39 +392,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Center(
             child: Column(
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: primary.withValues(alpha: 0.09),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    Icons.movie_outlined,
-                    size: 19,
-                    color: primary.withValues(alpha: 0.85),
-                  ),
+                ExpressivePolygonBadge(
+                  icon: Icons.movie_outlined,
+                  color: colors.onPrimaryContainer,
+                  backgroundColor: colors.primaryContainer,
+                  polygon: ExpressivePolygon.cookie9,
+                  size: 42,
+                  iconSize: 20,
                 ),
 
                 const SizedBox(height: 9),
 
-                Text(
-                  'Watcher',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: colors.onSurface,
-                  ),
-                ),
+                Text('Watcher', style: theme.textTheme.titleSmall),
 
                 const SizedBox(height: 2),
 
                 Text(
                   '$_appVersion  •  Build $_buildNumber',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: colors.onSurfaceVariant,
-                  ),
+                  style: theme.textTheme.bodySmall,
                 ),
               ],
             ),
@@ -617,71 +427,90 @@ class _SettingsScreenState extends State<SettingsScreen> {
 class _SettingsGradientTile extends StatelessWidget {
   final IconData icon;
   final String label;
-  final List<Color> colors;
+  final ExpressivePolygon polygon;
+  final Color backgroundColor;
+  final Color foregroundColor;
   final VoidCallback onTap;
 
   const _SettingsGradientTile({
     required this.icon,
     required this.label,
-    required this.colors,
+    required this.polygon,
+    required this.backgroundColor,
+    required this.foregroundColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return ExpressivePressable(
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(22),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(22),
-          child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: colors,
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final radius = BorderRadius.circular(AppShapes.featureTile);
+
+    return MergeSemantics(
+      child: ExpressivePressable(
+        elevated: true,
+        borderRadius: radius,
+        child: Material(
+          color: backgroundColor,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: radius,
+            child: Stack(
+              children: <Widget>[
+                Positioned(
+                  right: -18,
+                  bottom: -18,
+                  child: ExpressiveWatermark(
+                    polygon: polygon,
+                    color: foregroundColor,
+                    alpha: 0.07,
+                    size: 72,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 14,
+                  ),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        ExpressivePolygonBadge(
+                          icon: icon,
+                          color: foregroundColor,
+                          backgroundColor: scheme.surfaceContainerLowest,
+                          polygon: polygon,
+                          size: 40,
+                          iconSize: 20,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          // Dense label: 11.5 keeps "Data & Backup" on one
+                          // line in the three-across tile row.
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: foregroundColor,
+                            fontSize: AppTextSize.caption,
+                            letterSpacing: 0,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: colors.first.withValues(alpha: 0.28),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.22),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: Colors.white, size: 19),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
           ),
         ),
       ),
-    ),
     );
   }
 }
@@ -694,76 +523,94 @@ class _SettingsNavigationRow extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
-  final Color accent;
+  final Color iconColor;
+  final Color iconBackground;
   final VoidCallback onTap;
 
   const _SettingsNavigationRow({
     required this.icon,
     required this.title,
     required this.subtitle,
-    required this.accent,
+    required this.iconColor,
+    required this.iconBackground,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final radius = BorderRadius.circular(AppShapes.row);
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          child: Row(
-            children: [
-              ScallopBadge(
-                icon: icon,
-                color: accent,
-                size: 44,
-                iconSize: 20,
-              ),
-
-              const SizedBox(width: 12),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
+    return MergeSemantics(
+      child: ExpressivePressable(
+        elevated: true,
+        borderRadius: radius,
+        child: Material(
+          color: colors.surfaceContainerLowest,
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: AppDepth.hairlineSide(theme.brightness),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: iconBackground,
+                      shape: BoxShape.circle,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+                    child: Icon(icon, size: 20, color: iconColor),
+                  ),
 
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: colors.onSurface.withValues(alpha: 0.04),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.chevron_right_rounded,
-                  size: 19,
-                  color: colors.onSurfaceVariant,
-                ),
+                  const SizedBox(width: 14),
+
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(width: 10),
+
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerHighest,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 19,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -811,13 +658,6 @@ class _ReleaseTimelineItem extends StatelessWidget {
                         ? primary
                         : colors.onSurfaceVariant.withValues(alpha: 0.35),
                     shape: BoxShape.circle,
-                    border: isLatest
-                        ? Border.all(
-                            color: primary.withValues(alpha: 0.22),
-                            width: 4,
-                            strokeAlign: BorderSide.strokeAlignOutside,
-                          )
-                        : null,
                   ),
                 ),
 
@@ -837,14 +677,13 @@ class _ReleaseTimelineItem extends StatelessWidget {
 
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 22),
-              child: GlassContainer(
-                borderRadius: 20,
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Container(
                 padding: const EdgeInsets.all(15),
-                opacity: isLatest ? 0.16 : 0.06,
-                borderColor: isLatest
-                    ? primary.withValues(alpha: 0.50)
-                    : colors.outline.withValues(alpha: 0.08),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(AppShapes.row),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -858,34 +697,38 @@ class _ReleaseTimelineItem extends StatelessWidget {
                             children: [
                               Text(
                                 item.version,
-                                style: TextStyle(
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: isLatest ? primary : colors.onSurface,
-                                ),
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      color: isLatest
+                                          ? primary
+                                          : colors.onSurface,
+                                    ),
                               ),
 
                               if (isLatest)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
+                                    horizontal: 8,
                                     vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: primary.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(100),
-                                    border: Border.all(
-                                      color: primary.withValues(alpha: 0.35),
+                                    color: colors.primaryContainer,
+                                    borderRadius: BorderRadius.circular(
+                                      AppShapes.pill,
                                     ),
                                   ),
                                   child: Text(
                                     'LATEST',
-                                    style: TextStyle(
-                                      fontSize: 8.5,
-                                      letterSpacing: 0.5,
-                                      fontWeight: FontWeight.w900,
-                                      color: primary,
-                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          fontSize: AppTextSize.micro,
+                                          letterSpacing: 0.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: colors.onPrimaryContainer,
+                                        ),
                                   ),
                                 ),
                             ],
@@ -896,11 +739,7 @@ class _ReleaseTimelineItem extends StatelessWidget {
 
                         Text(
                           item.date,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: colors.onSurfaceVariant,
-                          ),
+                          style: Theme.of(context).textTheme.labelSmall,
                         ),
                       ],
                     ),
@@ -909,7 +748,7 @@ class _ReleaseTimelineItem extends StatelessWidget {
                       _ReleaseSection(
                         title: 'New',
                         icon: Icons.add_rounded,
-                        color: Colors.green,
+                        color: AppColors.success(Theme.of(context).brightness),
                         items: item.newFeatures,
                       ),
 
@@ -917,7 +756,7 @@ class _ReleaseTimelineItem extends StatelessWidget {
                       _ReleaseSection(
                         title: 'Improved',
                         icon: Icons.trending_up_rounded,
-                        color: Colors.blueAccent,
+                        color: AppColors.info(Theme.of(context).brightness),
                         items: item.improvements,
                       ),
 
@@ -925,7 +764,7 @@ class _ReleaseTimelineItem extends StatelessWidget {
                       _ReleaseSection(
                         title: 'Fixed',
                         icon: Icons.build_circle_outlined,
-                        color: Colors.amber.shade800,
+                        color: AppColors.warning(Theme.of(context).brightness),
                         items: item.bugFixes,
                       ),
                   ],
@@ -972,7 +811,7 @@ class _ReleaseSection extends StatelessWidget {
                 height: 20,
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppShapes.groupInner),
                 ),
                 child: Icon(icon, size: 13, color: color),
               ),
@@ -981,8 +820,7 @@ class _ReleaseSection extends StatelessWidget {
 
               Text(
                 title,
-                style: TextStyle(
-                  fontSize: 11.5,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: color,
                 ),
@@ -1015,8 +853,7 @@ class _ReleaseSection extends StatelessWidget {
                   Expanded(
                     child: Text(
                       text,
-                      style: TextStyle(
-                        fontSize: 12.3,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         height: 1.38,
                         color: colors.onSurface,
                       ),
@@ -1053,7 +890,10 @@ class _AppStat extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: colors.onSurface,
+          ),
         ),
 
         const SizedBox(height: 2),
@@ -1061,7 +901,9 @@ class _AppStat extends StatelessWidget {
         Text(
           label,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 9.5, color: colors.onSurfaceVariant),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(fontSize: AppTextSize.micro),
         ),
       ],
     );
@@ -1105,19 +947,13 @@ class _WatcherQuickAction extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return Material(
-      color: Colors.transparent,
+      color: colors.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(AppShapes.row),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppShapes.row),
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
-          decoration: BoxDecoration(
-            color: accent.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: accent.withValues(alpha: 0.18),
-            ),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1128,8 +964,7 @@ class _WatcherQuickAction extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: colors.onSurface,
                 ),

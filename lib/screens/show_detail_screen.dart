@@ -19,12 +19,19 @@ import '../services/omdb_service.dart';
 import '../services/tmdb_service.dart';
 import '../utils/status_style.dart';
 import '../widgets/ambient_background.dart';
+import '../widgets/expressive_progress.dart';
+import '../widgets/expressive_shapes.dart';
+import '../widgets/expressive_sheet.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/poster_image.dart';
 import '../widgets/round_step_button.dart';
+import '../widgets/section_header.dart';
 import 'add_edit_show_screen.dart';
 import 'discover_detail_screen.dart';
 import 'person_detail_screen.dart';
+import '../theme/app_text.dart';
+import '../theme/app_shapes.dart';
+import '../theme/app_colors.dart';
 
 class ShowDetailScreen extends StatefulWidget {
   final String showId;
@@ -194,84 +201,81 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
   }
 
   Future<void> _showRecommendationAddMenu(TmdbDiscoverItem item) async {
-    final selectedStatus = await showModalBottomSheet<String>(
+    const statuses = StatusStyle.statuses;
+
+    final selectedStatus = await showExpressiveModalSheet<String>(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        final theme = Theme.of(sheetContext);
-
-        const statuses = <String>[
-          'Plan to Watch',
-          'Watching',
-          'Completed',
-          'On Hold',
-        ];
-
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
-          child: GlassContainer(
-            borderRadius: 22,
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-            opacity: 0.96,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 14),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.onSurfaceVariant.withValues(
-                        alpha: 0.28,
-                      ),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
+      title: 'Add to Watcher',
+      subtitle: item.title,
+      maxHeightFraction: 0.65,
+      body: Builder(
+        builder: (sheetContext) {
+          final scheme = Theme.of(sheetContext).colorScheme;
+          return Column(
+            children: List<Widget>.generate(statuses.length, (index) {
+              final status = statuses[index];
+              final statusColor = StatusStyle.color(
+                status,
+                Theme.of(sheetContext).brightness,
+              );
+              return Padding(
+                padding: EdgeInsets.only(
+                  bottom: index == statuses.length - 1 ? 0 : 4,
                 ),
-                Text(
-                  'Add to Watcher',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  item.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                for (final status in statuses) ...<Widget>[
-                  ListTile(
-                    dense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    leading: Icon(
-                      StatusStyle.icon(status),
-                      color: StatusStyle.color(status),
-                    ),
-                    title: Text(
-                      status,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
+                child: Material(
+                  color: scheme.surfaceContainerLowest,
+                  borderRadius: groupedCornerShape(index, statuses.length),
+                  child: InkWell(
+                    borderRadius: groupedCornerShape(index, statuses.length),
                     onTap: () => Navigator.pop(sheetContext, status),
-                  ),
-                  if (status != statuses.last)
-                    Divider(
-                      height: 1,
-                      color: theme.colorScheme.outline.withValues(alpha: 0.08),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: Color.alphaBlend(
+                                statusColor.withValues(alpha: 0.16),
+                                scheme.surfaceContainerHighest,
+                              ),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              StatusStyle.icon(status),
+                              color: statusColor,
+                              size: 18,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              status,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: AppTextSize.body,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: scheme.onSurfaceVariant,
+                            size: 18,
+                          ),
+                        ],
+                      ),
                     ),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
+                  ),
+                ),
+              );
+            }),
+          );
+        },
+      ),
     );
 
     if (selectedStatus == null || !mounted) {
@@ -736,21 +740,27 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
   Future<void> _delete(Show show) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete from Watcher?'),
-        content: Text('"${show.title}" and its progress will be removed.'),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          title: const Text('Delete from Watcher?'),
+          content: Text('"${show.title}" and its progress will be removed.'),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
     );
 
     if (confirmed != true || !mounted) {
@@ -900,232 +910,190 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
   }
 
   void _showTrailersModal(Show show) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        final theme = Theme.of(sheetContext);
-        final bottom = MediaQuery.of(sheetContext).padding.bottom;
+    bool initialized = false;
+    bool modalLoading = !_hasFetchedVideos && _videos.isEmpty;
 
-        return StatefulBuilder(
-          builder: (context, setModalState) {
+    showExpressiveModalSheet<void>(
+      context: context,
+      title: 'Official Trailers & Clips',
+      subtitle: show.title,
+      maxHeightFraction: 0.80,
+      body: StatefulBuilder(
+        builder: (sheetContext, setModalState) {
+          final scheme = Theme.of(sheetContext).colorScheme;
+
+          if (!initialized) {
+            initialized = true;
+            if (!_hasFetchedVideos && !_loadingVideos) {
+              WidgetsBinding.instance.addPostFrameCallback((_) async {
+                if (sheetContext.mounted) {
+                  setModalState(() => modalLoading = true);
+                }
+                await _fetchVideosIfNeeded(show);
+                if (sheetContext.mounted) {
+                  setModalState(() => modalLoading = false);
+                }
+              });
+            } else {
+              modalLoading = _loadingVideos;
+            }
+          }
+
+          if (modalLoading) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 36),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            );
+          }
+
+          if (_videos.isEmpty) {
             return Padding(
-              padding: EdgeInsets.fromLTRB(14, 0, 14, 16 + bottom),
-              child: GlassContainer(
-                borderRadius: 24,
-                padding: const EdgeInsets.all(18),
-                opacity: 0.96,
+              padding: const EdgeInsets.symmetric(vertical: 28),
+              child: Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 36,
-                        height: 4,
-                        margin: const EdgeInsets.only(bottom: 14),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.onSurfaceVariant.withValues(
-                            alpha: 0.28,
-                          ),
-                          borderRadius: BorderRadius.circular(100),
-                        ),
+                  children: <Widget>[
+                    ExpressivePolygonBadge(
+                      icon: Icons.videocam_off_outlined,
+                      color: scheme.onSurfaceVariant,
+                      polygon: ExpressivePolygon.cookie7,
+                      size: 56,
+                      iconSize: 26,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'No trailers or clips found.',
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.play_circle_fill_rounded,
-                          color: Colors.redAccent,
-                          size: 26,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Official Trailers & Clips',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              Text(
-                                show.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    if (_loadingVideos)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 32),
-                        child: Center(
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      )
-                    else if (_videos.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
-                        child: Center(
-                          child: Text(
-                            'No trailers or clips found.',
-                            style: TextStyle(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      )
-                    else
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxHeight:
-                              MediaQuery.of(sheetContext).size.height * 0.55,
-                        ),
-                        child: ListView.separated(
-                          shrinkWrap: true,
-                          itemCount: _videos.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (ctx, i) {
-                            final video = _videos[i];
-                            return InkWell(
-                              onTap: () async {
-                                final uri = Uri.parse(video.youtubeUrl);
-                                if (await canLaunchUrl(uri)) {
-                                  await launchUrl(
-                                    uri,
-                                    mode: LaunchMode.externalApplication,
-                                  );
-                                }
-                              },
-                              borderRadius: BorderRadius.circular(14),
-                              child: Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: theme
-                                      .colorScheme
-                                      .surfaceContainerHighest
-                                      .withValues(alpha: 0.35),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: theme.colorScheme.outlineVariant
-                                        .withValues(alpha: 0.3),
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        ClipRRect(
-                                          borderRadius: BorderRadius.circular(
-                                            10,
-                                          ),
-                                          child: CachedNetworkImage(
-                                            imageUrl: video.thumbnailUrl,
-                                            width: 100,
-                                            height: 58,
-                                            fit: BoxFit.cover,
-                                            errorWidget: (_, _, _) =>
-                                                Container(
-                                                  width: 100,
-                                                  height: 58,
-                                                  color: Colors.black26,
-                                                  child: const Icon(
-                                                    Icons.movie_rounded,
-                                                  ),
-                                                ),
-                                          ),
-                                        ),
-                                        Container(
-                                          padding: const EdgeInsets.all(4),
-                                          decoration: BoxDecoration(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.65,
-                                            ),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: const Icon(
-                                            Icons.play_arrow_rounded,
-                                            color: Colors.white,
-                                            size: 18,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            video.name,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 12.5,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                              vertical: 2,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: video.official
-                                                  ? theme.colorScheme.primary
-                                                        .withValues(alpha: 0.15)
-                                                  : theme
-                                                        .colorScheme
-                                                        .surfaceContainerHighest,
-                                              borderRadius:
-                                                  BorderRadius.circular(6),
-                                            ),
-                                            child: Text(
-                                              video.official
-                                                  ? 'Official ${video.type}'
-                                                  : video.type,
-                                              style: TextStyle(
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.w700,
-                                                color: video.official
-                                                    ? theme.colorScheme.primary
-                                                    : theme
-                                                          .colorScheme
-                                                          .onSurfaceVariant,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
                   ],
                 ),
               ),
             );
-          },
-        );
-      },
+          }
+
+          return Column(
+            children: List<Widget>.generate(_videos.length, (i) {
+              final video = _videos[i];
+              final radius = groupedCornerShape(i, _videos.length);
+
+              return Padding(
+                padding: EdgeInsets.only(
+                  bottom: i == _videos.length - 1 ? 0 : 4,
+                ),
+                child: Material(
+                  color: scheme.surfaceContainerLowest,
+                  borderRadius: radius,
+                  child: InkWell(
+                    onTap: () async {
+                      final uri = Uri.parse(video.youtubeUrl);
+                      if (await canLaunchUrl(uri)) {
+                        await launchUrl(
+                          uri,
+                          mode: LaunchMode.externalApplication,
+                        );
+                      }
+                    },
+                    borderRadius: radius,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Row(
+                        children: <Widget>[
+                          Stack(
+                            alignment: Alignment.center,
+                            children: <Widget>[
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(
+                                  AppShapes.md,
+                                ),
+                                child: CachedNetworkImage(
+                                  imageUrl: video.thumbnailUrl,
+                                  width: 100,
+                                  height: 58,
+                                  fit: BoxFit.cover,
+                                  errorWidget: (_, _, _) => Container(
+                                    width: 100,
+                                    height: 58,
+                                    color: scheme.surfaceContainerHighest,
+                                    child: Icon(
+                                      Icons.movie_rounded,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  color: AppColors.black.withValues(
+                                    alpha: 0.65,
+                                  ),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.play_arrow_rounded,
+                                  color: AppColors.white,
+                                  size: 18,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  video.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: AppTextSize.compact,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: video.official
+                                        ? scheme.primaryContainer
+                                        : scheme.surfaceContainerHighest,
+                                    borderRadius: BorderRadius.circular(
+                                      AppShapes.pill,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    video.official
+                                        ? 'Official ${video.type}'
+                                        : video.type,
+                                    style: TextStyle(
+                                      fontSize: AppTextSize.micro,
+                                      fontWeight: FontWeight.w700,
+                                      color: video.official
+                                          ? scheme.onPrimaryContainer
+                                          : scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          );
+        },
+      ),
     );
   }
 
@@ -1137,327 +1105,292 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
     int currentModalSeason = show.currentSeason;
     List<TmdbEpisodeDetail> episodes = const <TmdbEpisodeDetail>[];
     bool loadingEpisodes = true;
+    bool initialized = false;
 
-    showModalBottomSheet<void>(
+    final totalSeasons = show.totalSeasons > 0
+        ? show.totalSeasons
+        : (show.seasonProgress.keys.isNotEmpty
+              ? show.seasonProgress.keys.reduce((a, b) => a > b ? a : b)
+              : 1);
+
+    showExpressiveModalSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        final theme = Theme.of(sheetContext);
-        final bottom = MediaQuery.of(sheetContext).padding.bottom;
-        final totalSeasons = show.totalSeasons > 0
-            ? show.totalSeasons
-            : (show.seasonProgress.keys.isNotEmpty
-                  ? show.seasonProgress.keys.reduce(
-                      (a, b) => a > b ? a : b,
-                    )
-                  : 1);
+      title: 'Episode Guide & Checklist',
+      subtitle:
+          '${show.title} • $totalSeasons Season${totalSeasons == 1 ? '' : 's'}',
+      maxHeightFraction: 0.84,
+      body: StatefulBuilder(
+        builder: (sheetContext, setModalState) {
+          final scheme = Theme.of(sheetContext).colorScheme;
 
-        return StatefulBuilder(
-          builder: (modalCtx, setModalState) {
-            void loadEpisodesForSeason(int s) async {
-              setModalState(() {
-                loadingEpisodes = true;
-                currentModalSeason = s;
-              });
-              final result = await TmdbService.fetchSeasonEpisodeDetails(
-                showId: show.id,
-                title: show.title,
-                seasonNumber: s,
-              );
-              setModalState(() {
-                episodes = result;
-                loadingEpisodes = false;
-              });
-            }
+          Future<void> loadEpisodesForSeason(int s) async {
+            if (!sheetContext.mounted) return;
+            setModalState(() {
+              loadingEpisodes = true;
+              currentModalSeason = s;
+            });
+            final result = await TmdbService.fetchSeasonEpisodeDetails(
+              showId: show.id,
+              title: show.title,
+              seasonNumber: s,
+            );
+            if (!sheetContext.mounted) return;
+            setModalState(() {
+              episodes = result;
+              loadingEpisodes = false;
+            });
+          }
 
-            if (loadingEpisodes && episodes.isEmpty) {
+          if (!initialized) {
+            initialized = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
               loadEpisodesForSeason(currentModalSeason);
-            }
+            });
+          }
 
-            return Padding(
-              padding: EdgeInsets.fromLTRB(14, 0, 14, 16 + bottom),
-              child: GlassContainer(
-                borderRadius: 24,
-                padding: const EdgeInsets.all(18),
-                opacity: 0.96,
-                child: Consumer<ShowProvider>(
-                  builder: (context, provider, _) {
-                    final currentShow = provider.byId(show.id) ?? show;
-                    final watchedUpTo =
-                        currentShow.seasonProgress[currentModalSeason] ?? 0;
+          return Consumer<ShowProvider>(
+            builder: (context, provider, _) {
+              final currentShow = provider.byId(show.id) ?? show;
+              final watchedUpTo =
+                  currentShow.seasonProgress[currentModalSeason] ?? 0;
 
-                    return Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Center(
-                          child: Container(
-                            width: 36,
-                            height: 4,
-                            margin: const EdgeInsets.only(bottom: 14),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.onSurfaceVariant
-                                  .withValues(alpha: 0.28),
-                              borderRadius: BorderRadius.circular(100),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  SizedBox(
+                    height: 40,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: totalSeasons,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (ctx, idx) {
+                        final s = idx + 1;
+                        final isSelected = s == currentModalSeason;
+                        return Material(
+                          color: isSelected
+                              ? scheme.secondaryContainer
+                              : scheme.surfaceContainerHighest,
+                          shape: const StadiumBorder(),
+                          child: InkWell(
+                            customBorder: const StadiumBorder(),
+                            onTap: () => loadEpisodesForSeason(s),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 9,
+                              ),
+                              child: Text(
+                                'Season $s',
+                                style: TextStyle(
+                                  fontSize: AppTextSize.small,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  fontFeatures: const <FontFeature>[
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                  color: isSelected
+                                      ? scheme.onSecondaryContainer
+                                      : scheme.onSurfaceVariant,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.checklist_rounded,
-                              color: Color(0xFF6C5CE7),
-                              size: 26,
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  if (loadingEpisodes)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 36),
+                      child: Center(
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  else if (episodes.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 28),
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            ExpressivePolygonBadge(
+                              icon: Icons.tv_off_rounded,
+                              color: scheme.onSurfaceVariant,
+                              polygon: ExpressivePolygon.cookie7,
+                              size: 56,
+                              iconSize: 26,
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Season Episode Guide & Checklist',
-                                    style: theme.textTheme.titleMedium
-                                        ?.copyWith(fontWeight: FontWeight.w800),
-                                  ),
-                                  Text(
-                                    '${currentShow.title} • Season $currentModalSeason',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'No detailed episode list available for Season $currentModalSeason.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: scheme.onSurfaceVariant),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 14),
-                        // SEASON CHIPS SELECTOR
-                        SizedBox(
-                          height: 36,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: totalSeasons,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(width: 8),
-                            itemBuilder: (ctx, idx) {
-                              final s = idx + 1;
-                              final isSelected = s == currentModalSeason;
-                              return ChoiceChip(
-                                label: Text(
-                                  'Season $s',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: isSelected
-                                        ? FontWeight.w800
-                                        : FontWeight.w600,
-                                  ),
-                                ),
-                                selected: isSelected,
-                                onSelected: (sel) {
-                                  if (sel) loadEpisodesForSeason(s);
-                                },
-                              );
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        if (loadingEpisodes)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 36),
-                            child: Center(
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          )
-                        else if (episodes.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 24),
-                            child: Center(
-                              child: Text(
-                                'No detailed episode list available for Season $currentModalSeason.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                          )
-                        else
-                          ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxHeight:
-                                  MediaQuery.of(sheetContext).size.height *
-                                  0.50,
-                            ),
-                            child: ListView.separated(
-                              shrinkWrap: true,
-                              itemCount: episodes.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(height: 10),
-                              itemBuilder: (ctx, i) {
-                                final ep = episodes[i];
-                                final isWatched =
-                                    ep.episodeNumber <= watchedUpTo;
+                      ),
+                    )
+                  else
+                    Column(
+                      children: List<Widget>.generate(episodes.length, (i) {
+                        final ep = episodes[i];
+                        final isWatched = ep.episodeNumber <= watchedUpTo;
+                        final radius = groupedCornerShape(i, episodes.length);
 
-                                return Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    color: isWatched
-                                        ? theme.colorScheme.primaryContainer
-                                              .withValues(alpha: 0.2)
-                                        : theme
-                                              .colorScheme
-                                              .surfaceContainerHighest
-                                              .withValues(alpha: 0.35),
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                      color: isWatched
-                                          ? theme.colorScheme.primary
-                                                .withValues(alpha: 0.4)
-                                          : theme.colorScheme.outlineVariant
-                                                .withValues(alpha: 0.25),
+                        return Padding(
+                          padding: EdgeInsets.only(
+                            bottom: i == episodes.length - 1 ? 0 : 4,
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: isWatched
+                                  ? Color.alphaBlend(
+                                      scheme.primary.withValues(alpha: 0.12),
+                                      scheme.surfaceContainerLowest,
+                                    )
+                                  : scheme.surfaceContainerLowest,
+                              borderRadius: radius,
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                if (ep.stillUrl != null &&
+                                    ep.stillUrl!.isNotEmpty)
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(
+                                      AppShapes.md,
+                                    ),
+                                    child: CachedNetworkImage(
+                                      imageUrl: ep.stillUrl!,
+                                      width: 80,
+                                      height: 48,
+                                      fit: BoxFit.cover,
+                                      errorWidget: (_, _, _) => Container(
+                                        width: 80,
+                                        height: 48,
+                                        color: scheme.surfaceContainerHighest,
+                                        child: Icon(
+                                          Icons.tv_rounded,
+                                          size: 20,
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: scheme.surfaceContainerHighest,
+                                      borderRadius: BorderRadius.circular(
+                                        AppShapes.md,
+                                      ),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      'E${ep.episodeNumber}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: AppTextSize.small,
+                                        fontFeatures: <FontFeature>[
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                  child: Row(
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
-                                    children: [
-                                      if (ep.stillUrl != null &&
-                                          ep.stillUrl!.isNotEmpty)
-                                        ClipRRect(
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                          child: CachedNetworkImage(
-                                            imageUrl: ep.stillUrl!,
-                                            width: 80,
-                                            height: 48,
-                                            fit: BoxFit.cover,
-                                            errorWidget: (_, _, _) =>
-                                                Container(
-                                                  width: 80,
-                                                  height: 48,
-                                                  color: Colors.black26,
-                                                  child: const Icon(
-                                                    Icons.tv_rounded,
-                                                    size: 20,
-                                                  ),
-                                                ),
-                                          ),
-                                        )
-                                      else
-                                        Container(
-                                          width: 44,
-                                          height: 44,
-                                          decoration: BoxDecoration(
-                                            color: theme
-                                                .colorScheme
-                                                .surfaceContainerHighest,
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                          ),
-                                          alignment: Alignment.center,
-                                          child: Text(
-                                            'E${ep.episodeNumber}',
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 12,
-                                            ),
-                                          ),
-                                        ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              'E${ep.episodeNumber}: ${ep.name.isNotEmpty ? ep.name : "Episode ${ep.episodeNumber}"}',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontWeight: FontWeight.w700,
-                                                fontSize: 13,
-                                                color: isWatched
-                                                    ? theme.colorScheme.primary
-                                                    : null,
-                                              ),
-                                            ),
-                                            if (ep.airDate != null && ep.airDate!.isNotEmpty) ...[
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                'Air date: ${ep.airDate}',
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  color: theme
-                                                      .colorScheme
-                                                      .onSurfaceVariant,
-                                                ),
-                                              ),
-                                            ],
-                                            if (ep.overview.isNotEmpty) ...[
-                                              const SizedBox(height: 4),
-                                              Text(
-                                                ep.overview,
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                  fontSize: 11.5,
-                                                  color: theme
-                                                      .colorScheme
-                                                      .onSurfaceVariant
-                                                      .withValues(alpha: 0.9),
-                                                ),
-                                              ),
-                                            ],
+                                    children: <Widget>[
+                                      Text(
+                                        'E${ep.episodeNumber}: ${ep.name.isNotEmpty ? ep.name : "Episode ${ep.episodeNumber}"}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: AppTextSize.compact,
+                                          fontFeatures: const <FontFeature>[
+                                            FontFeature.tabularFigures(),
                                           ],
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      IconButton(
-                                        icon: Icon(
-                                          isWatched
-                                              ? Icons.check_circle_rounded
-                                              : Icons
-                                                    .radio_button_unchecked_rounded,
                                           color: isWatched
-                                              ? theme.colorScheme.primary
-                                              : theme
-                                                    .colorScheme
-                                                    .onSurfaceVariant,
-                                          size: 24,
+                                              ? scheme.primary
+                                              : scheme.onSurface,
                                         ),
-                                        tooltip: isWatched
-                                            ? 'Mark as unread'
-                                            : 'Mark watched',
-                                        onPressed: () {
-                                          provider.setEpisodeWatched(
-                                            currentShow.id,
-                                            currentModalSeason,
-                                            ep.episodeNumber,
-                                            !isWatched,
-                                          );
-                                        },
                                       ),
+                                      if (ep.airDate != null &&
+                                          ep.airDate!.isNotEmpty) ...<Widget>[
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          'Air date: ${ep.airDate}',
+                                          style: TextStyle(
+                                            fontSize: AppTextSize.caption,
+                                            fontFeatures: const <FontFeature>[
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                      if (ep.overview.isNotEmpty) ...<Widget>[
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          ep.overview,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: AppTextSize.caption,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
                                     ],
                                   ),
-                                );
-                              },
+                                ),
+                                const SizedBox(width: 4),
+                                IconButton(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 40,
+                                    minHeight: 40,
+                                  ),
+                                  icon: Icon(
+                                    isWatched
+                                        ? Icons.check_circle_rounded
+                                        : Icons.radio_button_unchecked_rounded,
+                                    color: isWatched
+                                        ? scheme.primary
+                                        : scheme.onSurfaceVariant,
+                                    size: 24,
+                                  ),
+                                  tooltip: isWatched
+                                      ? 'Mark as unread'
+                                      : 'Mark watched',
+                                  onPressed: () {
+                                    provider.setEpisodeWatched(
+                                      currentShow.id,
+                                      currentModalSeason,
+                                      ep.episodeNumber,
+                                      !isWatched,
+                                    );
+                                  },
+                                ),
+                              ],
                             ),
                           ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-            );
-          },
-        );
-      },
+                        );
+                      }),
+                    ),
+                ],
+              );
+            },
+          );
+        },
+      ),
     );
   }
 
@@ -1484,42 +1417,47 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
         final theme = Theme.of(dialogCtx);
         return AlertDialog(
           title: const Text('Add Custom Tag'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                controller: controller,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  labelText: 'Tag Name',
-                  hintText: 'e.g. Favorites, Anime, Rewatch',
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Tag Name',
+                    hintText: 'e.g. Favorites, Anime, Rewatch',
+                  ),
                 ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'Quick Suggestions:',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
+                const SizedBox(height: 14),
+                Text(
+                  'Quick Suggestions:',
+                  style: TextStyle(
+                    fontSize: AppTextSize.small,
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: suggestions.map((tag) {
-                  return ActionChip(
-                    label: Text(tag, style: const TextStyle(fontSize: 11.5)),
-                    onPressed: () {
-                      context.read<ShowProvider>().addTagToShow(show.id, tag);
-                      Navigator.pop(dialogCtx);
-                    },
-                  );
-                }).toList(),
-              ),
-            ],
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: suggestions.map((tag) {
+                    return ActionChip(
+                      label: Text(
+                        tag,
+                        style: const TextStyle(fontSize: AppTextSize.caption),
+                      ),
+                      onPressed: () {
+                        context.read<ShowProvider>().addTagToShow(show.id, tag);
+                        Navigator.pop(dialogCtx);
+                      },
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(
@@ -1539,7 +1477,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
           ],
         );
       },
-    );
+    ).whenComplete(controller.dispose);
   }
 
   // ==========================================================
@@ -1563,9 +1501,11 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
         }
       }
 
-      final result = await context
-          .read<ShowProvider>()
-          .setMovieReminderEnabled(show.id, enabled, releaseDate: releaseDate);
+      final result = await context.read<ShowProvider>().setMovieReminderEnabled(
+        show.id,
+        enabled,
+        releaseDate: releaseDate,
+      );
 
       if (!mounted) return;
 
@@ -1747,134 +1687,64 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
   }
 
   void _showMetadataInfo(Show show) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        final theme = Theme.of(context);
-        final colors = theme.colorScheme;
-        final bottom = MediaQuery.of(context).padding.bottom;
-        final posterCount = _buildPosterGalleryUrls(show).length;
+    final posterCount = _buildPosterGalleryUrls(show).length;
 
-        return Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottom),
-          child: GlassContainer(
-            borderRadius: 24,
-            padding: const EdgeInsets.all(20),
-            opacity: 0.95,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: colors.onSurfaceVariant.withValues(alpha: 0.28),
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                  ),
-                ),
-                Row(
-                  children: <Widget>[
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: colors.primary.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        Icons.auto_awesome_rounded,
-                        color: colors.primary,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          const Text(
-                            'Official Info Details',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Aggregated metadata sources.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                _SourceInfoRow(
-                  icon: Icons.movie_filter_outlined,
-                  title: 'OMDb',
-                  value: 'Title, year, runtime, rating, plot, cast and crew.',
-                ),
-                const SizedBox(height: 10),
-                _SourceInfoRow(
-                  icon: Icons.image_outlined,
-                  title: 'TMDB',
-                  value: show.isSeries
-                      ? 'Backdrop, HD posters, season totals and next episode.'
-                      : 'Backdrop and HD poster alternatives.',
-                ),
-                const SizedBox(height: 10),
-                _SourceInfoRow(
-                  icon: Icons.collections_bookmark_outlined,
-                  title: 'Posters',
-                  value: posterCount > 1
-                      ? '$posterCount posters available.'
-                      : 'Saved poster stays first.',
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  height: 46,
-                  child: FilledButton.icon(
-                    onPressed: _refreshingMetadata
-                        ? null
-                        : () {
-                            Navigator.pop(context);
-                            _refreshMetadata(show);
-                          },
-                    icon: _refreshingMetadata
-                        ? const SizedBox(
-                            width: 17,
-                            height: 17,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(
-                      _refreshingMetadata
-                          ? 'Refreshing Metadata'
-                          : 'Refresh Metadata',
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+    showExpressiveModalSheet<void>(
+      context: context,
+      title: 'Official Info Details',
+      subtitle: 'Aggregated metadata sources',
+      maxHeightFraction: 0.72,
+      body: Column(
+        children: <Widget>[
+          _SourceInfoRow(
+            icon: Icons.movie_filter_outlined,
+            title: 'OMDb',
+            value: 'Title, year, runtime, rating, plot, cast and crew.',
+            borderRadius: groupedCornerShape(0, 3),
           ),
-        );
-      },
+          const SizedBox(height: 4),
+          _SourceInfoRow(
+            icon: Icons.image_outlined,
+            title: 'TMDB',
+            value: show.isSeries
+                ? 'Backdrop, HD posters, season totals and next episode.'
+                : 'Backdrop and HD poster alternatives.',
+            borderRadius: groupedCornerShape(1, 3),
+          ),
+          const SizedBox(height: 4),
+          _SourceInfoRow(
+            icon: Icons.collections_bookmark_outlined,
+            title: 'Posters',
+            value: posterCount > 1
+                ? '$posterCount posters available.'
+                : 'Saved poster stays first.',
+            borderRadius: groupedCornerShape(2, 3),
+          ),
+        ],
+      ),
+      footer: SizedBox(
+        width: double.infinity,
+        height: 48,
+        child: FilledButton.icon(
+          onPressed: _refreshingMetadata
+              ? null
+              : () {
+                  Navigator.pop(context);
+                  _refreshMetadata(show);
+                },
+          icon: _refreshingMetadata
+              ? const SizedBox(
+                  width: 17,
+                  height: 17,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.refresh_rounded, size: 18),
+          label: Text(
+            _refreshingMetadata ? 'Refreshing Metadata' : 'Refresh Metadata',
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
+      ),
     );
   }
 
@@ -2126,7 +1996,10 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
             show.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: AppTextSize.subtitle,
+            ),
           ),
           actions: <Widget>[
             if (_fetchingDetails || _loadingTmdb || _refreshingMetadata)
@@ -2143,9 +2016,9 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
               onPressed: () => _edit(show),
             ),
             IconButton(
-              icon: const Icon(
+              icon: Icon(
                 Icons.delete_outline_rounded,
-                color: Colors.red,
+                color: Theme.of(context).colorScheme.error,
                 size: 22,
               ),
               onPressed: () => _delete(show),
@@ -2153,14 +2026,19 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
           ],
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            8,
+            16,
+            32 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: <Widget>[
             // BACKDROP
             if (_tmdbData?.backdropUrl != null) ...<Widget>[
               GestureDetector(
                 onTap: () => _openHdBackdrop(show),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppShapes.row),
                   child: Stack(
                     children: <Widget>[
                       CachedNetworkImage(
@@ -2168,8 +2046,19 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                         height: 180,
                         width: double.infinity,
                         fit: BoxFit.cover,
-                        errorWidget: (context, url, error) =>
-                            const SizedBox.shrink(),
+                        placeholder: (context, url) => Container(
+                          height: 180,
+                          color: theme.colorScheme.surfaceContainerHigh,
+                        ),
+                        errorWidget: (context, url, error) => Container(
+                          height: 180,
+                          color: theme.colorScheme.surfaceContainerHigh,
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.broken_image_outlined,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                       ),
                       Positioned(
                         bottom: 8,
@@ -2177,12 +2066,12 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.62),
+                            color: AppColors.black.withValues(alpha: 0.62),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
                             Icons.open_in_full_rounded,
-                            color: Colors.white,
+                            color: AppColors.white,
                             size: 16,
                           ),
                         ),
@@ -2208,7 +2097,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                           url: show.posterUrl,
                           width: 110,
                           height: 160,
-                          radius: 14,
+                          radius: AppShapes.lg,
                           onLoadFailed: () => unawaited(
                             context.read<ShowProvider>().repairPosterIfMissing(
                               show.id,
@@ -2221,12 +2110,12 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                           child: Container(
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: .65),
+                              color: AppColors.black.withValues(alpha: .65),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
                               Icons.zoom_in_rounded,
-                              color: Colors.white,
+                              color: AppColors.white,
                               size: 16,
                             ),
                           ),
@@ -2244,7 +2133,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                         show.title,
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w800,
-                          fontSize: 20,
+                          fontSize: AppTextSize.title,
                           height: 1.15,
                         ),
                       ),
@@ -2254,6 +2143,9 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.w500,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
                         ),
                       ),
                       if (show.rating > 0) ...<Widget>[
@@ -2262,7 +2154,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                           children: <Widget>[
                             const Icon(
                               Icons.star_rounded,
-                              color: Color(0xFFFFC400),
+                              color: AppColors.ratingStar,
                               size: 20,
                             ),
                             const SizedBox(width: 4),
@@ -2270,7 +2162,10 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                               show.rating.toStringAsFixed(1),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
-                                fontSize: 15,
+                                fontSize: AppTextSize.body,
+                                fontFeatures: <FontFeature>[
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ],
@@ -2282,7 +2177,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                           'Genre: ${show.genre}',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 12.5,
+                            fontSize: AppTextSize.small,
                           ),
                         ),
                       ],
@@ -2292,38 +2187,36 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                           'Runtime: ${show.runtimeMinutes} min',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 12.5,
+                            fontSize: AppTextSize.small,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
                           ),
                         ),
                       ],
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       Wrap(
                         spacing: 8,
                         children: [
                           OutlinedButton.icon(
-                            onPressed: () {
-                              _fetchVideosIfNeeded(show);
-                              _showTrailersModal(show);
-                            },
+                            onPressed: () => _showTrailersModal(show),
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
+                                horizontal: 14,
+                                vertical: 8,
                               ),
-                              visualDensity: VisualDensity.compact,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
+                              minimumSize: const Size(40, 40),
+                              shape: const StadiumBorder(),
                             ),
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.play_circle_outline_rounded,
-                              size: 16,
-                              color: Colors.redAccent,
+                              size: 17,
+                              color: theme.colorScheme.primary,
                             ),
                             label: const Text(
                               'Trailers',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppTextSize.small,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -2350,14 +2243,8 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
             const SizedBox(height: 20),
 
             // STATUS PANEL
-            Text(
-              'Status',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
-              ),
-            ),
-            const SizedBox(height: 8),
+            const SectionHeader(title: 'Status', padding: EdgeInsets.zero),
+            const SizedBox(height: 10),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -2376,13 +2263,17 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'My Notes & Review',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
+                const Expanded(
+                  child: SectionHeader(
+                    title: 'My Notes & Review',
+                    padding: EdgeInsets.zero,
                   ),
                 ),
+                if (_isEditingNote)
+                  TextButton(
+                    onPressed: () => setState(() => _isEditingNote = false),
+                    child: const Text('Cancel'),
+                  ),
                 TextButton.icon(
                   onPressed: () {
                     if (_isEditingNote) {
@@ -2407,15 +2298,27 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
             const SizedBox(height: 6),
             GlassContainer(
               padding: const EdgeInsets.all(14),
-              borderRadius: 14,
+              borderRadius: AppShapes.card,
               child: _isEditingNote
                   ? TextField(
                       controller: _noteController,
                       maxLines: 3,
-                      style: const TextStyle(fontSize: 13.5),
-                      decoration: const InputDecoration(
+                      style: const TextStyle(fontSize: AppTextSize.compact),
+                      decoration: InputDecoration(
                         hintText: 'Write your thoughts or review...',
-                        border: InputBorder.none,
+                        fillColor: theme.colorScheme.surfaceContainerLowest,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppShapes.lg),
+                          borderSide: BorderSide.none,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppShapes.lg),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppShapes.lg),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     )
                   : Text(
@@ -2427,7 +2330,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                             ? FontStyle.italic
                             : FontStyle.normal,
                         color: theme.colorScheme.onSurfaceVariant,
-                        fontSize: 13.5,
+                        fontSize: AppTextSize.compact,
                       ),
                     ),
             ),
@@ -2437,220 +2340,197 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Tags & Lists',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => _showAddTagDialog(show),
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Add Tag'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              GlassContainer(
-                padding: const EdgeInsets.all(12),
-                borderRadius: 14,
-                child: show.customTags.isEmpty
-                    ? InkWell(
-                        onTap: () => _showAddTagDialog(show),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.label_outline_rounded,
-                                size: 18,
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'No tags added yet. Tap here to add custom tags/lists.',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                    fontStyle: FontStyle.italic,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    : Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: show.customTags.map((tag) {
-                          return InputChip(
-                            label: Text(
-                              tag,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            deleteIcon: const Icon(
-                              Icons.close_rounded,
-                              size: 14,
-                            ),
-                            onDeleted: () => context
-                                .read<ShowProvider>()
-                                .removeTagFromShow(show.id, tag),
-                          );
-                        }).toList(),
-                      ),
-              ),
-
-              // UNIFIED WATCH PANEL (REMINDER + PROGRESS TRACKER + EPISODE GUIDE)
-              if (show.isSeries) ...<Widget>[
-                const SizedBox(height: 20),
-                Text(
-                  'Watch Panel',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
+                const Expanded(
+                  child: SectionHeader(
+                    title: 'Tags & Lists',
+                    padding: EdgeInsets.zero,
                   ),
                 ),
-                const SizedBox(height: 8),
-                GlassContainer(
-                  borderRadius: 18,
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _EpisodeReminderContent(
-                        show: show,
-                        busy: _changingReminder,
-                        formatDate: _formatEpisodeDate,
-                        onChanged: (enabled) =>
-                            _toggleEpisodeReminder(show, enabled),
-                      ),
-                      const Divider(height: 28),
-                      _ProgressTrackerContent(
-                        show: show,
-                        loadingSeason: _loadingSeason == show.currentSeason,
-                        seasonError: _seasonErrorSeason == show.currentSeason
-                            ? _seasonError
-                            : null,
-                        onSeasonMinus: show.currentSeason > 1
-                            ? () => _changeSeason(show, -1)
-                            : null,
-                        onSeasonPlus: () => _changeSeason(show, 1),
-                        onEpisodeMinus:
-                            show.currentSeason == 1 && show.currentEpisode == 0
-                            ? null
-                            : () => context
-                                  .read<ShowProvider>()
-                                  .decrementEpisode(show.id),
-                        onEpisodePlus: () => context
-                            .read<ShowProvider>()
-                            .incrementEpisode(show.id),
-                        onMarkSeasonComplete: () => _markSeasonComplete(show),
-                      ),
-                      const Divider(height: 28),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: () => _showEpisodeGuideModal(show),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          icon: const Icon(Icons.checklist_rounded, size: 18),
-                          label: const Text(
-                            'Episode Guide & Checklist',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                TextButton.icon(
+                  onPressed: () => _showAddTagDialog(show),
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Add Tag'),
                 ),
-              ] else ...<Widget>[
-                const SizedBox(height: 20),
-                Text(
-                  'Watch Panel',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                GlassContainer(
-                  borderRadius: 18,
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          show.movieReminderEnabled
-                              ? Icons.notifications_active_rounded
-                              : Icons.notifications_none_rounded,
-                          color: show.movieReminderEnabled
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurfaceVariant,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+              ],
+            ),
+            const SizedBox(height: 6),
+            GlassContainer(
+              padding: const EdgeInsets.all(14),
+              borderRadius: AppShapes.card,
+              child: show.customTags.isEmpty
+                  ? InkWell(
+                      borderRadius: BorderRadius.circular(AppShapes.lg),
+                      onTap: () => _showAddTagDialog(show),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
                           children: [
-                            const Text(
-                              'Premiere Release Reminder',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13.5,
-                              ),
+                            Icon(
+                              Icons.label_outline_rounded,
+                              size: 18,
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              show.movieReleaseDate != null
-                                  ? 'Releases ${_formatEpisodeDate(show.movieReleaseDate!)}'
-                                  : (show.movieReminderEnabled
-                                        ? 'Reminder active for premiere date'
-                                        : 'Get notified on movie release day'),
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: theme.colorScheme.onSurfaceVariant,
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'No tags added yet. Tap here to add custom tags/lists.',
+                                style: TextStyle(
+                                  fontSize: AppTextSize.compact,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                  fontStyle: FontStyle.italic,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      Switch(
-                        value: show.movieReminderEnabled,
-                        onChanged: _changingReminder
-                            ? null
-                            : (val) => _toggleMovieReminder(show, val),
+                    )
+                  : Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: show.customTags.map((tag) {
+                        return InputChip(
+                          label: Text(
+                            tag,
+                            style: const TextStyle(
+                              fontSize: AppTextSize.small,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          deleteIcon: const Icon(Icons.close_rounded, size: 14),
+                          onDeleted: () => context
+                              .read<ShowProvider>()
+                              .removeTagFromShow(show.id, tag),
+                        );
+                      }).toList(),
+                    ),
+            ),
+
+            // UNIFIED WATCH PANEL (REMINDER + PROGRESS TRACKER + EPISODE GUIDE)
+            if (show.isSeries) ...<Widget>[
+              const SizedBox(height: 20),
+              const SectionHeader(
+                title: 'Watch Panel',
+                padding: EdgeInsets.zero,
+              ),
+              const SizedBox(height: 8),
+              GlassContainer(
+                borderRadius: AppShapes.card,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _EpisodeReminderContent(
+                      show: show,
+                      busy: _changingReminder,
+                      formatDate: _formatEpisodeDate,
+                      onChanged: (enabled) =>
+                          _toggleEpisodeReminder(show, enabled),
+                    ),
+                    const Divider(height: 28),
+                    _ProgressTrackerContent(
+                      show: show,
+                      loadingSeason: _loadingSeason == show.currentSeason,
+                      seasonError: _seasonErrorSeason == show.currentSeason
+                          ? _seasonError
+                          : null,
+                      onSeasonMinus: show.currentSeason > 1
+                          ? () => _changeSeason(show, -1)
+                          : null,
+                      onSeasonPlus: () => _changeSeason(show, 1),
+                      onEpisodeMinus:
+                          show.currentSeason == 1 && show.currentEpisode == 0
+                          ? null
+                          : () => context.read<ShowProvider>().decrementEpisode(
+                              show.id,
+                            ),
+                      onEpisodePlus: () => context
+                          .read<ShowProvider>()
+                          .incrementEpisode(show.id),
+                      onMarkSeasonComplete: () => _markSeasonComplete(show),
+                    ),
+                    const Divider(height: 28),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _showEpisodeGuideModal(show),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: const StadiumBorder(),
+                        ),
+                        icon: const Icon(Icons.checklist_rounded, size: 18),
+                        label: const Text(
+                          'Episode Guide & Checklist',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
+            ] else ...<Widget>[
+              const SizedBox(height: 20),
+              const SectionHeader(
+                title: 'Watch Panel',
+                padding: EdgeInsets.zero,
+              ),
+              const SizedBox(height: 8),
+              GlassContainer(
+                borderRadius: AppShapes.card,
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    ExpressivePolygonBadge(
+                      icon: show.movieReminderEnabled
+                          ? Icons.notifications_active_rounded
+                          : Icons.notifications_none_rounded,
+                      color: show.movieReminderEnabled
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.onSurfaceVariant,
+                      polygon: ExpressivePolygon.cookie9,
+                      size: 42,
+                      iconSize: 20,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Premiere Release Reminder',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: AppTextSize.compact,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            show.movieReleaseDate != null
+                                ? 'Releases ${_formatEpisodeDate(show.movieReleaseDate!)}'
+                                : (show.movieReminderEnabled
+                                      ? 'Reminder active for premiere date'
+                                      : 'Get notified on movie release day'),
+                            style: TextStyle(
+                              fontSize: AppTextSize.small,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch(
+                      value: show.movieReminderEnabled,
+                      onChanged: _changingReminder
+                          ? null
+                          : (val) => _toggleMovieReminder(show, val),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             // UNIFIED ABOUT PANEL (PLOT, CAST, CREW, AWARDS)
             const SizedBox(height: 20),
-            Text(
-              'About',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
-              ),
-            ),
+            const SectionHeader(title: 'About', padding: EdgeInsets.zero),
             const SizedBox(height: 8),
             _AboutUnifiedPanel(
               show: show,
@@ -2663,13 +2543,10 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
               const SizedBox(height: 24),
               Row(
                 children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      'You May Also Like',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                      ),
+                  const Expanded(
+                    child: SectionHeader(
+                      title: 'You May Also Like',
+                      padding: EdgeInsets.zero,
                     ),
                   ),
                   if (_loadingRecommendations)
@@ -2683,7 +2560,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
               const SizedBox(height: 10),
               if (_recommendations.isNotEmpty)
                 SizedBox(
-                  height: 255,
+                  height: 278,
                   child: ListView.separated(
                     scrollCacheExtent: const ScrollCacheExtent.pixels(420),
                     scrollDirection: Axis.horizontal,
@@ -2803,24 +2680,28 @@ class _SmartMetadataPanel extends StatelessWidget {
                   : currentSeasonCount > 0
                   ? 'S${show.currentSeason}: $currentSeasonCount EP'
                   : 'Episodes N/A',
-              accent: Colors.indigo,
+              accent: AppColors.tagIndigo,
             ),
             _MetadataPill(
               icon: show.seriesEnded
                   ? Icons.flag_circle_outlined
                   : Icons.sensors_rounded,
               label: stateText,
-              accent: show.seriesEnded ? Colors.orange : Colors.green,
+              accent: show.seriesEnded
+                  ? AppColors.tagOrange
+                  : AppColors.tagGreen,
             ),
             _MetadataPill(
               icon: Icons.play_circle_outline_rounded,
               label: progressText,
-              accent: Colors.teal,
+              accent: AppColors.tagTeal,
             ),
             _MetadataPill(
               icon: Icons.notifications_none_rounded,
               label: nextText,
-              accent: show.seriesEnded ? Colors.grey : Colors.deepPurple,
+              accent: show.seriesEnded
+                  ? AppColors.tagNeutral
+                  : AppColors.tagDeepPurple,
             ),
           ]
         : <Widget>[
@@ -2833,26 +2714,26 @@ class _SmartMetadataPanel extends StatelessWidget {
               _MetadataPill(
                 icon: Icons.schedule_rounded,
                 label: '${show.runtimeMinutes} min',
-                accent: Colors.teal,
+                accent: AppColors.tagTeal,
               ),
             if (show.rating > 0)
               _MetadataPill(
                 icon: Icons.star_border_rounded,
                 label: 'IMDb ${show.rating.toStringAsFixed(1)}',
-                accent: Colors.amber.shade800,
+                accent: AppColors.tagAmber,
               ),
             _MetadataPill(
               icon: Icons.calendar_month_outlined,
               label: show.yearText,
-              accent: Colors.indigo,
+              accent: AppColors.tagIndigo,
             ),
           ];
 
     return GlassContainer(
-      borderRadius: 18,
+      borderRadius: AppShapes.card,
       padding: EdgeInsets.zero,
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppShapes.card),
         onTap: onInfoTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 11, 10, 12),
@@ -2862,18 +2743,12 @@ class _SmartMetadataPanel extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: primary.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: Icon(
-                      Icons.auto_awesome_rounded,
-                      color: primary,
-                      size: 18,
-                    ),
+                  ExpressivePolygonBadge(
+                    icon: Icons.auto_awesome_rounded,
+                    color: primary,
+                    polygon: ExpressivePolygon.sunny,
+                    size: 38,
+                    iconSize: 18,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -2885,7 +2760,7 @@ class _SmartMetadataPanel extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: AppTextSize.compact,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -2896,10 +2771,13 @@ class _SmartMetadataPanel extends StatelessWidget {
                               ? 'Loading metadata...'
                               : 'Last synced: $lastSyncText',
                           style: TextStyle(
-                            fontSize: 11.2,
+                            fontSize: AppTextSize.caption,
                             height: 1.3,
                             color: colors.onSurfaceVariant,
                             fontWeight: FontWeight.w500,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
                           ),
                         ),
                       ],
@@ -2907,8 +2785,8 @@ class _SmartMetadataPanel extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   SizedBox(
-                    width: 38,
-                    height: 38,
+                    width: 40,
+                    height: 40,
                     child: IconButton.filledTonal(
                       padding: EdgeInsets.zero,
                       tooltip: 'Refresh Metadata',
@@ -2935,7 +2813,7 @@ class _SmartMetadataPanel extends StatelessWidget {
                     label: posterCount > 1
                         ? '$posterCount Posters'
                         : 'HD Poster',
-                    accent: Colors.pinkAccent,
+                    accent: AppColors.tagPink,
                   ),
                 ],
               ),
@@ -2960,27 +2838,39 @@ class _MetadataPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = Color.alphaBlend(
+      accent.withValues(alpha: isDark ? 0.22 : 0.14),
+      scheme.surfaceContainerHighest,
+    );
+    final fg = accent == AppColors.tagNeutral
+        ? scheme.onSurfaceVariant
+        : Color.lerp(
+            accent,
+            isDark ? AppColors.white : AppColors.black,
+            isDark ? 0.30 : 0.22,
+          )!;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: isDark ? 0.16 : 0.10),
-        borderRadius: BorderRadius.circular(100),
-        border: Border.all(color: accent.withValues(alpha: isDark ? 0.30 : 0.20)),
+        color: bg,
+        borderRadius: BorderRadius.circular(AppShapes.pill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(icon, size: 13.5, color: accent),
+          Icon(icon, size: 13.5, color: fg),
           const SizedBox(width: 4.5),
           Text(
             label,
             style: TextStyle(
-              color: accent,
-              fontSize: 11.2,
+              color: fg,
+              fontSize: AppTextSize.caption,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.1,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -2993,11 +2883,13 @@ class _SourceInfoRow extends StatelessWidget {
   final IconData icon;
   final String title;
   final String value;
+  final BorderRadiusGeometry? borderRadius;
 
   const _SourceInfoRow({
     required this.icon,
     required this.title,
     required this.value,
+    this.borderRadius,
   });
 
   @override
@@ -3008,21 +2900,20 @@ class _SourceInfoRow extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: colors.onSurface.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.outline.withValues(alpha: 0.08)),
+        color: colors.surfaceContainerLowest,
+        borderRadius: borderRadius ?? BorderRadius.circular(AppShapes.row),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Container(
-            width: 34,
-            height: 34,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(11),
+              color: colors.primaryContainer,
+              shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 17, color: colors.primary),
+            child: Icon(icon, size: 17, color: colors.onPrimaryContainer),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -3032,7 +2923,7 @@ class _SourceInfoRow extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 12.8,
+                    fontSize: AppTextSize.compact,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -3040,7 +2931,7 @@ class _SourceInfoRow extends StatelessWidget {
                 Text(
                   value,
                   style: TextStyle(
-                    fontSize: 11.7,
+                    fontSize: AppTextSize.small,
                     height: 1.35,
                     color: colors.onSurfaceVariant,
                   ),
@@ -3071,52 +2962,44 @@ class _StatusChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = StatusStyle.color(status);
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+    final color = StatusStyle.color(status, brightness);
     final icon = StatusStyle.icon(status);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = selected
+        ? StatusStyle.pillBackground(status, scheme, brightness)
+        : scheme.surfaceContainerHighest;
 
-    return GlassContainer(
-      borderRadius: 22,
-      opacity: selected ? (isDark ? 0.28 : 0.20) : (isDark ? 0.08 : 0.04),
-      borderColor: selected
-          ? color.withValues(alpha: 0.85)
-          : (isDark
-                ? Colors.white.withValues(alpha: 0.18)
-                : Colors.black.withValues(alpha: 0.12)),
-      boxShadow: selected
-          ? [
-              BoxShadow(
-                color: color.withValues(alpha: 0.30),
-                blurRadius: 12,
-                spreadRadius: 1,
-              ),
-            ]
-          : null,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(
-              icon,
-              size: 15,
-              color: selected
-                  ? color
-                  : Theme.of(context).colorScheme.onSurfaceVariant,
+    return Material(
+      color: bg,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  icon,
+                  size: 15,
+                  color: selected ? color : scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  status,
+                  style: TextStyle(
+                    color: selected ? color : scheme.onSurface,
+                    fontSize: AppTextSize.compact,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 6),
-            Text(
-              status,
-              style: TextStyle(
-                color: selected
-                    ? color
-                    : Theme.of(context).colorScheme.onSurface,
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -3195,22 +3078,16 @@ class _EpisodeReminderContent extends StatelessWidget {
       children: <Widget>[
         Row(
           children: <Widget>[
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                effectiveReminderOn
-                    ? Icons.notifications_active_rounded
-                    : endedBlocked
-                    ? Icons.notifications_off_outlined
-                    : Icons.notifications_none_rounded,
-                color: primary,
-                size: 19,
-              ),
+            ExpressivePolygonBadge(
+              icon: effectiveReminderOn
+                  ? Icons.notifications_active_rounded
+                  : endedBlocked
+                  ? Icons.notifications_off_outlined
+                  : Icons.notifications_none_rounded,
+              color: primary,
+              polygon: ExpressivePolygon.cookie9,
+              size: 40,
+              iconSize: 19,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -3221,7 +3098,7 @@ class _EpisodeReminderContent extends StatelessWidget {
                     endedBlocked ? 'Episode Reminder Off' : 'Next Episode',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
-                      fontSize: 14,
+                      fontSize: AppTextSize.body,
                     ),
                   ),
                   const SizedBox(height: 1),
@@ -3231,7 +3108,7 @@ class _EpisodeReminderContent extends StatelessWidget {
                       color: endedBlocked
                           ? theme.colorScheme.onSurfaceVariant
                           : primary,
-                      fontSize: 13,
+                      fontSize: AppTextSize.compact,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -3249,7 +3126,7 @@ class _EpisodeReminderContent extends StatelessWidget {
                           'Airs ${formatDate(nextAirDate)}',
                           style: TextStyle(
                             color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 11.5,
+                            fontSize: AppTextSize.caption,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -3280,7 +3157,7 @@ class _EpisodeReminderContent extends StatelessWidget {
           subtitle,
           style: theme.textTheme.bodySmall?.copyWith(
             height: 1.3,
-            fontSize: 11.8,
+            fontSize: AppTextSize.small,
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
@@ -3316,20 +3193,21 @@ class _ProgressTrackerContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final knownEpisodeCount = show.currentSeasonEpisodeCount;
     final episodeLimit = show.currentSeasonEpisodeCountIsFinal
         ? knownEpisodeCount
         : 0;
+    final double? episodeProgress = episodeLimit > 0
+        ? (show.currentEpisode / episodeLimit).clamp(0.0, 1.0).toDouble()
+        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          'Progress Tracker',
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            fontSize: 14,
-          ),
+        const SectionHeader(
+          title: 'Progress Tracker',
+          padding: EdgeInsets.zero,
         ),
         const SizedBox(height: 10),
         _ProgressRow(
@@ -3345,18 +3223,27 @@ class _ProgressTrackerContent extends StatelessWidget {
           minus: onEpisodeMinus,
           plus: onEpisodePlus,
         ),
+        if (episodeProgress != null) ...<Widget>[
+          const SizedBox(height: 10),
+          ExpressiveLinearProgress(
+            value: episodeProgress,
+            color: scheme.primary,
+            height: 8,
+          ),
+        ],
         if (episodeLimit > 0 && show.currentEpisode < episodeLimit) ...<Widget>[
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            height: 38,
+            height: 42,
             child: FilledButton.tonalIcon(
               onPressed: onMarkSeasonComplete,
+              style: FilledButton.styleFrom(shape: const StadiumBorder()),
               icon: const Icon(Icons.done_all_rounded, size: 16),
               label: Text(
                 'Mark Season ${show.currentSeason} Complete',
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: AppTextSize.small,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -3364,8 +3251,12 @@ class _ProgressTrackerContent extends StatelessWidget {
           ),
         ],
         if (loadingSeason) ...<Widget>[
-          const SizedBox(height: 8),
-          const LinearProgressIndicator(minHeight: 2),
+          const SizedBox(height: 10),
+          ExpressiveLinearProgress(
+            value: null,
+            color: scheme.primary,
+            height: 6,
+          ),
         ],
         if (seasonError != null) ...<Widget>[
           const SizedBox(height: 6),
@@ -3373,7 +3264,7 @@ class _ProgressTrackerContent extends StatelessWidget {
             'Episode limit unavailable: $seasonError',
             style: TextStyle(
               color: Theme.of(context).colorScheme.error,
-              fontSize: 11,
+              fontSize: AppTextSize.caption,
             ),
           ),
         ],
@@ -3400,12 +3291,16 @@ class _ProgressRow extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontSize: AppTextSize.body,
+              fontWeight: FontWeight.w600,
+              fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+            ),
           ),
         ),
-        RoundStepButton(isAdd: false, onPressed: minus, size: 34),
+        RoundStepButton(isAdd: false, onPressed: minus, size: 40),
         const SizedBox(width: 8),
-        RoundStepButton(isAdd: true, onPressed: plus, size: 34),
+        RoundStepButton(isAdd: true, onPressed: plus, size: 40),
       ],
     );
   }
@@ -3424,36 +3319,41 @@ class _AboutUnifiedPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final castList = show.actors
         .split(',')
         .map((e) => e.trim())
-        .where((e) => e.isNotEmpty)
+        .where((e) => e.isNotEmpty && e != 'N/A')
         .toList();
+    final hasPlot = show.plot.isNotEmpty && show.plot != 'N/A';
+    final hasDirector = show.director.isNotEmpty && show.director != 'N/A';
+    final firstDirector = hasDirector
+        ? show.director.split(',').first.trim()
+        : '';
+    final hasWriter = show.writer.isNotEmpty && show.writer != 'N/A';
+    final firstWriter = hasWriter ? show.writer.split(',').first.trim() : '';
+    final hasLanguage = show.language.isNotEmpty && show.language != 'N/A';
+    final hasAwards = show.awards.isNotEmpty && show.awards != 'N/A';
 
     return GlassContainer(
-      borderRadius: 18,
+      borderRadius: AppShapes.card,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // PLOT SECTION
-          if (show.plot.isNotEmpty) ...[
-            Text(
-              'Plot Overview',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: theme.colorScheme.primary,
-                letterSpacing: 0.5,
-              ),
+          if (hasPlot) ...[
+            const SectionHeader(
+              title: 'Plot Overview',
+              padding: EdgeInsets.zero,
             ),
             const SizedBox(height: 6),
             Text(
               show.plot,
               style: theme.textTheme.bodyMedium?.copyWith(
                 height: 1.4,
-                color: theme.colorScheme.onSurfaceVariant,
-                fontSize: 13,
+                color: scheme.onSurfaceVariant,
+                fontSize: AppTextSize.compact,
               ),
             ),
             const Divider(height: 24),
@@ -3461,60 +3361,50 @@ class _AboutUnifiedPanel extends StatelessWidget {
 
           // CAST SECTION
           if (castList.isNotEmpty) ...[
-            Text(
-              'Cast',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: theme.colorScheme.primary,
-                letterSpacing: 0.5,
-              ),
-            ),
+            const SectionHeader(title: 'Cast', padding: EdgeInsets.zero),
             const SizedBox(height: 8),
             Wrap(
-              spacing: 6,
-              runSpacing: 6,
+              spacing: 8,
+              runSpacing: 8,
               children: castList.map((actor) {
                 return Material(
-                  color: Colors.transparent,
+                  color: scheme.surfaceContainerHighest,
+                  shape: const StadiumBorder(),
                   child: InkWell(
                     onTap: () => onPersonTap(actor, 'Actor'),
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.04),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: theme.colorScheme.outline.withValues(alpha: 0.08),
+                    customBorder: const StadiumBorder(),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 38),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Icon(
-                            Icons.person_outline_rounded,
-                            size: 14,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            actor,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Icon(
+                              Icons.person_outline_rounded,
+                              size: 14,
+                              color: scheme.primary,
                             ),
-                          ),
-                          const SizedBox(width: 3),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            size: 13,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ],
+                            const SizedBox(width: 5),
+                            Text(
+                              actor,
+                              style: TextStyle(
+                                fontSize: AppTextSize.small,
+                                fontWeight: FontWeight.w600,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                            const SizedBox(width: 3),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 13,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -3528,21 +3418,23 @@ class _AboutUnifiedPanel extends StatelessWidget {
           _CrewTile(
             icon: Icons.movie_creation_outlined,
             title: 'Director',
-            value: show.director.isNotEmpty ? show.director : 'N/A',
-            onTap: show.director.isNotEmpty && show.director != 'N/A'
-                ? () => onPersonTap(show.director, 'Director')
+            value: hasDirector ? show.director : 'N/A',
+            onTap: firstDirector.isNotEmpty
+                ? () => onPersonTap(firstDirector, 'Director')
                 : null,
           ),
-          if (show.writer.isNotEmpty) ...[
+          if (hasWriter) ...[
             const SizedBox(height: 8),
             _CrewTile(
               icon: Icons.edit_note_rounded,
               title: 'Writer',
               value: show.writer,
-              onTap: () => onPersonTap(show.writer, 'Writing'),
+              onTap: firstWriter.isNotEmpty
+                  ? () => onPersonTap(firstWriter, 'Writing')
+                  : null,
             ),
           ],
-          if (show.language.isNotEmpty) ...[
+          if (hasLanguage) ...[
             const SizedBox(height: 8),
             _CrewTile(
               icon: Icons.translate_rounded,
@@ -3552,27 +3444,34 @@ class _AboutUnifiedPanel extends StatelessWidget {
           ],
 
           // AWARDS SECTION
-          if (show.awards.isNotEmpty) ...[
+          if (hasAwards) ...[
             const Divider(height: 24),
-            Row(
-              children: <Widget>[
-                const Icon(
-                  Icons.emoji_events_rounded,
-                  color: Color(0xFFFFA000),
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    show.awards,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFFB45309),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: scheme.tertiaryContainer,
+                borderRadius: BorderRadius.circular(AppShapes.lg),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    Icons.emoji_events_rounded,
+                    color: scheme.onTertiaryContainer,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      show.awards,
+                      style: TextStyle(
+                        fontSize: AppTextSize.small,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onTertiaryContainer,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ],
@@ -3608,7 +3507,7 @@ class _CrewTile extends StatelessWidget {
           child: Text(
             title,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: AppTextSize.small,
               fontWeight: FontWeight.w600,
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -3618,7 +3517,7 @@ class _CrewTile extends StatelessWidget {
           child: Text(
             value,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: AppTextSize.small,
               fontWeight: FontWeight.w600,
               color: onTap != null
                   ? theme.colorScheme.primary
@@ -3641,7 +3540,7 @@ class _CrewTile extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppShapes.md),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: content,
@@ -3675,13 +3574,15 @@ class _RecommendationCard extends StatelessWidget {
     final typeLabel = item.mediaType == 'tv' ? 'Series' : 'Movie';
     final year = item.year == 'N/A' ? '' : item.year;
     final status = existingStatus;
-    final statusColor = status != null ? StatusStyle.color(status) : null;
+    final statusColor = status != null
+        ? StatusStyle.color(status, Theme.of(context).brightness)
+        : null;
 
     return SizedBox(
       width: 118,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppShapes.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -3691,7 +3592,7 @@ class _RecommendationCard extends StatelessWidget {
                   url: item.posterUrl ?? '',
                   width: 118,
                   height: 166,
-                  radius: 12,
+                  radius: AppShapes.md,
                 ),
                 if (status != null && statusColor != null)
                   Positioned(
@@ -3705,7 +3606,7 @@ class _RecommendationCard extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: statusColor.withValues(alpha: 0.92),
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: BorderRadius.circular(AppShapes.pill),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -3714,7 +3615,7 @@ class _RecommendationCard extends StatelessWidget {
                           Icon(
                             StatusStyle.icon(status),
                             size: 11,
-                            color: Colors.white,
+                            color: AppColors.white,
                           ),
                           const SizedBox(width: 3),
                           Flexible(
@@ -3723,8 +3624,8 @@ class _RecommendationCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 9.5,
+                                color: AppColors.white,
+                                fontSize: AppTextSize.micro,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -3741,7 +3642,7 @@ class _RecommendationCard extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 12.2,
+                fontSize: AppTextSize.small,
                 height: 1.15,
                 fontWeight: FontWeight.w800,
               ),
@@ -3755,7 +3656,7 @@ class _RecommendationCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 10.2,
+                      fontSize: AppTextSize.micro,
                       fontWeight: FontWeight.w600,
                       color: colors.onSurfaceVariant,
                     ),
@@ -3766,13 +3667,13 @@ class _RecommendationCard extends StatelessWidget {
                   const Icon(
                     Icons.star_rounded,
                     size: 10.5,
-                    color: Color(0xFFFFC400),
+                    color: AppColors.ratingStar,
                   ),
                   const SizedBox(width: 1),
                   Text(
                     item.voteAverage.toStringAsFixed(1),
                     style: TextStyle(
-                      fontSize: 9.8,
+                      fontSize: AppTextSize.micro,
                       fontWeight: FontWeight.w700,
                       color: colors.onSurfaceVariant,
                     ),
@@ -3784,15 +3685,13 @@ class _RecommendationCard extends StatelessWidget {
               const SizedBox(height: 6),
               SizedBox(
                 width: double.infinity,
-                height: 29,
+                height: 36,
                 child: FilledButton.tonalIcon(
                   onPressed: adding ? null : onAdd,
                   style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    visualDensity: VisualDensity.compact,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(9),
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(36, 36),
+                    shape: const StadiumBorder(),
                   ),
                   icon: adding
                       ? const SizedBox(
@@ -3804,7 +3703,7 @@ class _RecommendationCard extends StatelessWidget {
                   label: Text(
                     adding ? 'Adding' : 'Add',
                     style: const TextStyle(
-                      fontSize: 10.5,
+                      fontSize: AppTextSize.micro,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -3873,7 +3772,9 @@ class _HdBackdropScreenState extends State<_HdBackdropScreen> {
       throw Exception('Backdrop URL is empty.');
     }
 
-    final response = await http.get(Uri.parse(url));
+    final response = await http
+        .get(Uri.parse(url))
+        .timeout(const Duration(seconds: 15));
 
     if (response.statusCode != 200) {
       throw Exception('Backdrop download failed.');
@@ -3975,17 +3876,17 @@ class _HdBackdropScreenState extends State<_HdBackdropScreen> {
     final total = widget.backdropUrls.length;
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.black,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.white,
         title: Text(
           widget.title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            color: Colors.white,
-            fontSize: 16,
+            color: AppColors.white,
+            fontSize: AppTextSize.bodyLarge,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -3993,7 +3894,7 @@ class _HdBackdropScreenState extends State<_HdBackdropScreen> {
           IconButton(
             tooltip: 'Save',
             onPressed: _busy ? null : _saveBackdrop,
-            icon: const Icon(Icons.download_rounded, color: Colors.white),
+            icon: const Icon(Icons.download_rounded, color: AppColors.white),
           ),
           IconButton(
             tooltip: 'Share',
@@ -4003,11 +3904,11 @@ class _HdBackdropScreenState extends State<_HdBackdropScreen> {
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
-                      color: Colors.white,
+                      color: AppColors.white,
                       strokeWidth: 2,
                     ),
                   )
-                : const Icon(Icons.share_rounded, color: Colors.white),
+                : const Icon(Icons.share_rounded, color: AppColors.white),
           ),
         ],
       ),
@@ -4032,11 +3933,13 @@ class _HdBackdropScreenState extends State<_HdBackdropScreen> {
                     imageUrl: backdropUrl,
                     fit: BoxFit.contain,
                     placeholder: (context, url) => const Center(
-                      child: CircularProgressIndicator(color: Colors.white24),
+                      child: CircularProgressIndicator(
+                        color: AppColors.white24,
+                      ),
                     ),
                     errorWidget: (context, url, error) => const Text(
                       'Could not load HD backdrop.',
-                      style: TextStyle(color: Colors.white70),
+                      style: TextStyle(color: AppColors.white70),
                     ),
                   ),
                 ),
@@ -4045,7 +3948,7 @@ class _HdBackdropScreenState extends State<_HdBackdropScreen> {
           ),
           if (total > 1)
             Positioned(
-              bottom: 28,
+              bottom: 24 + MediaQuery.paddingOf(context).bottom,
               left: 0,
               right: 0,
               child: Center(
@@ -4055,16 +3958,16 @@ class _HdBackdropScreenState extends State<_HdBackdropScreen> {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(100),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+                    color: AppColors.black.withValues(alpha: 0.72),
+                    borderRadius: BorderRadius.circular(AppShapes.pill),
                   ),
                   child: Text(
                     '${_index + 1} / $total',
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12.5,
+                      color: AppColors.white,
+                      fontSize: AppTextSize.small,
                       fontWeight: FontWeight.w700,
+                      fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
@@ -4121,7 +4024,9 @@ class _HdPosterScreenState extends State<_HdPosterScreen> {
       throw Exception('Poster URL is empty.');
     }
 
-    final response = await http.get(Uri.parse(posterUrl));
+    final response = await http
+        .get(Uri.parse(posterUrl))
+        .timeout(const Duration(seconds: 15));
 
     if (response.statusCode != 200) {
       throw Exception('Poster download failed.');
@@ -4216,19 +4121,24 @@ class _HdPosterScreenState extends State<_HdPosterScreen> {
     final total = widget.posterUrls.length;
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.black,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.white,
         title: Text(
           widget.title,
-          style: const TextStyle(color: Colors.white, fontSize: 16),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: AppColors.white,
+            fontSize: AppTextSize.bodyLarge,
+          ),
         ),
         actions: <Widget>[
           IconButton(
             tooltip: 'Save',
             onPressed: _downloading ? null : _savePoster,
-            icon: const Icon(Icons.download_rounded, color: Colors.white),
+            icon: const Icon(Icons.download_rounded, color: AppColors.white),
           ),
           IconButton(
             tooltip: 'Share',
@@ -4238,11 +4148,11 @@ class _HdPosterScreenState extends State<_HdPosterScreen> {
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
-                      color: Colors.white,
+                      color: AppColors.white,
                       strokeWidth: 2,
                     ),
                   )
-                : const Icon(Icons.share_rounded, color: Colors.white),
+                : const Icon(Icons.share_rounded, color: AppColors.white),
           ),
         ],
       ),
@@ -4267,11 +4177,13 @@ class _HdPosterScreenState extends State<_HdPosterScreen> {
                     imageUrl: posterUrl,
                     fit: BoxFit.contain,
                     placeholder: (context, url) => const Center(
-                      child: CircularProgressIndicator(color: Colors.white24),
+                      child: CircularProgressIndicator(
+                        color: AppColors.white24,
+                      ),
                     ),
                     errorWidget: (context, url, error) => const Text(
                       'Could not load HD poster.',
-                      style: TextStyle(color: Colors.white70),
+                      style: TextStyle(color: AppColors.white70),
                     ),
                   ),
                 ),
@@ -4280,7 +4192,7 @@ class _HdPosterScreenState extends State<_HdPosterScreen> {
           ),
           if (total > 1)
             Positioned(
-              bottom: 28,
+              bottom: 24 + MediaQuery.paddingOf(context).bottom,
               left: 0,
               right: 0,
               child: Center(
@@ -4290,16 +4202,16 @@ class _HdPosterScreenState extends State<_HdPosterScreen> {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(100),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+                    color: AppColors.black.withValues(alpha: 0.72),
+                    borderRadius: BorderRadius.circular(AppShapes.pill),
                   ),
                   child: Text(
                     '${_index + 1} / $total',
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12.5,
+                      color: AppColors.white,
+                      fontSize: AppTextSize.small,
                       fontWeight: FontWeight.w700,
+                      fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
                     ),
                   ),
                 ),

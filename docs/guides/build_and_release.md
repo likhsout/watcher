@@ -35,3 +35,48 @@ scripts\build.bat
 ## 3. Release Safety Guardrail
 - **Distribution Prohibition**: Under no circumstances should an automated agent compile or distribute a release APK without explicit user authorization.
 - **Git Push Protection**: Local test builds are not pushed to GitHub release assets automatically.
+
+---
+
+## 4. Signing & Verification
+
+### Current state
+Release APKs are signed with the **Android debug key** of the machine that builds them
+(`~/.android/debug.keystore`). Every existing install was signed this way, so:
+
+- **Back up `~/.android/debug.keystore`.** If it is lost, no future build can update an existing install.
+- A build made on another machine has a different debug key and will fail to install over the app.
+
+### Optional: a dedicated release keystore
+`android/app/build.gradle.kts` signs the release build with a real keystore when
+`android/key.properties` exists, and falls back to the debug key when it does not.
+
+1. Create the keystore once, outside the repository:
+   ```bash
+   keytool -genkeypair -v -keystore ~/keys/watcher-release.jks \
+     -keyalg RSA -keysize 2048 -validity 10000 -alias watcher
+   ```
+2. Create `android/key.properties` (git-ignored — never commit it or the keystore):
+   ```properties
+   storeFile=/absolute/path/to/watcher-release.jks
+   storePassword=<store password>
+   keyAlias=watcher
+   keyPassword=<key password>
+   ```
+
+> **Warning — switching keys breaks updates.** Android refuses to install an APK over an app
+> signed with a different key. After switching, every user must uninstall and reinstall once,
+> which deletes local data: export a backup (Settings → Data & Backup) first. Google Sign-In
+> must also have the new key's SHA-1 registered, or Drive backup sign-in will fail.
+
+### Verify every release build
+```bash
+scripts/verify_release_apk.sh                      # prints signer and SHA-1
+scripts/verify_release_apk.sh <apk> <expected-sha1> # exits 1 on mismatch
+```
+
+### Code shrinking
+Release builds run R8 (`isMinifyEnabled`, `isShrinkResources`) with
+[`android/app/proguard-rules.pro`](../../android/app/proguard-rules.pro). The rules keep the
+`flutter_local_notifications` classes and Gson type information; without them scheduled
+reminders are lost after a reboot.

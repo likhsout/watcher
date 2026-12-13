@@ -11,6 +11,7 @@ This directory contains build automation, governance, and utility scripts for th
 | [`audit_cross_check.py`](file:///media/likhon/Pheeww/AppDev/watcher/scripts/audit_cross_check.py) | Python 3 | Pre-flight audit runner enforcing the Seven Pre-Confirmation Audit Gates. |
 | [`build.bat`](file:///media/likhon/Pheeww/AppDev/watcher/scripts/build.bat) | Windows CMD | Permanent APK builder managing `.watcher_version` and local build retention. |
 | [`backup.bat`](file:///media/likhon/Pheeww/AppDev/watcher/scripts/backup.bat) | Windows CMD | Archives the current `lib/` directory into a timestamped zip in `backup/`. |
+| [`verify_release_apk.sh`](verify_release_apk.sh) | Bash | Prints the signing certificate (DN, SHA-1) of a release APK; optional expected-SHA-1 check. |
 
 ---
 
@@ -38,3 +39,10 @@ Creates a compressed archive of `lib/`:
 scripts\backup.bat
 ```
 *(Or via root forwarder: `backup.bat`)*
+
+### 4. Release APK Signature Check
+Run after every release build, before sharing the APK:
+```bash
+scripts/verify_release_apk.sh
+scripts/verify_release_apk.sh build/app/outputs/flutter-apk/app-release.apk <expected-sha1>
+```

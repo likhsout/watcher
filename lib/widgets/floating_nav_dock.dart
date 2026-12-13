@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/app_motion.dart';
+import '../theme/app_shapes.dart';
 import 'expressive_motion.dart';
+import '../theme/app_text.dart';
 
 class FloatingNavDockItem {
   final IconData icon;
@@ -32,9 +35,15 @@ class FloatingNavDock extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final dockColor = isDark
-        ? scheme.surfaceContainerHigh.withValues(alpha: 0.96)
-        : scheme.surfaceContainerLowest.withValues(alpha: 0.96);
+    final activeBg = Color.alphaBlend(
+      scheme.primary.withValues(alpha: isDark ? 0.16 : 0.14),
+      scheme.surfaceContainerHighest,
+    );
+    final activeFg = Color.lerp(
+      scheme.primary,
+      scheme.onSurface,
+      isDark ? 0.58 : 0.35,
+    )!;
 
     return SafeArea(
       top: false,
@@ -42,18 +51,12 @@ class FloatingNavDock extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: dockColor,
-            borderRadius: BorderRadius.circular(32),
-            border: Border.all(
-              color: scheme.outlineVariant.withValues(alpha: isDark ? 0.24 : 0.30),
+            color: scheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(AppShapes.dock),
+            border: Border.fromBorderSide(
+              AppDepth.hairlineSide(theme.brightness),
             ),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.34 : 0.08),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
-              ),
-            ],
+            boxShadow: AppDepth.floating(theme.brightness),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
@@ -74,11 +77,11 @@ class FloatingNavDock extends StatelessWidget {
                           HapticFeedback.selectionClick();
                           onSelected(index);
                         },
-                        borderRadius: BorderRadius.circular(26),
+                        borderRadius: BorderRadius.circular(AppShapes.dockItem),
                         child: AnimatedContainer(
                           duration: ExpressiveMotion.duration(
                             context,
-                            const Duration(milliseconds: 240),
+                            AppMotion.fast,
                           ),
                           curve: ExpressiveMotion.standardCurve,
                           constraints: const BoxConstraints(minHeight: 54),
@@ -87,27 +90,27 @@ class FloatingNavDock extends StatelessWidget {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: selected
-                                ? scheme.secondaryContainer
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(26),
+                            color: selected ? activeBg : Colors.transparent,
+                            borderRadius: BorderRadius.circular(
+                              AppShapes.dockItem,
+                            ),
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: <Widget>[
                               AnimatedScale(
-                                scale: selected ? 1.12 : 1.0,
+                                scale: selected ? 1.08 : 1.0,
                                 duration: ExpressiveMotion.duration(
                                   context,
-                                  const Duration(milliseconds: 220),
+                                  AppMotion.fast,
                                 ),
-                                curve: ExpressiveMotion.springCurve,
+                                curve: ExpressiveMotion.standardCurve,
                                 child: Icon(
                                   selected ? item.selectedIcon : item.icon,
                                   size: 22,
                                   color: selected
-                                      ? scheme.onSecondaryContainer
+                                      ? activeFg
                                       : scheme.onSurfaceVariant,
                                 ),
                               ),
@@ -117,13 +120,13 @@ class FloatingNavDock extends StatelessWidget {
                                 child: Text(
                                   item.label,
                                   maxLines: 1,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontSize: AppTextSize.caption,
                                     fontWeight: selected
-                                        ? FontWeight.w800
+                                        ? FontWeight.w700
                                         : FontWeight.w500,
                                     color: selected
-                                        ? scheme.onSecondaryContainer
+                                        ? activeFg
                                         : scheme.onSurfaceVariant,
                                   ),
                                 ),

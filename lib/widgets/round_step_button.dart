@@ -14,13 +14,16 @@ class RoundStepButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final background = isAdd
-        ? const Color(0xFFE9DDFB)
-        : const Color(0xFFFFE5E8);
-    final foreground = isAdd ? const Color(0xFF17131D) : const Color(0xFFD92D32);
+        ? scheme.primaryContainer
+        : scheme.secondaryContainer;
+    final foreground = isAdd
+        ? scheme.onPrimaryContainer
+        : scheme.onSecondaryContainer;
 
     return Opacity(
-      opacity: onPressed == null ? .35 : 1,
+      opacity: onPressed == null ? .38 : 1,
       child: Material(
         color: background,
         shape: const CircleBorder(),

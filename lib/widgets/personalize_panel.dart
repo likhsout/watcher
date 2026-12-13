@@ -6,85 +6,20 @@ import '../providers/settings_provider.dart';
 import '../theme/app_theme.dart';
 import 'app_backdrop.dart';
 import 'expressive_motion.dart';
-import 'scallop_badge.dart';
+import 'expressive_shapes.dart';
+import 'expressive_sheet.dart';
+import '../theme/app_text.dart';
+import '../theme/app_shapes.dart';
+import '../theme/app_motion.dart';
+import '../theme/app_colors.dart';
 
 Future<void> showPersonalizeSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
+  return showExpressiveModalSheet<void>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (sheetContext) {
-      final theme = Theme.of(sheetContext);
-      final scheme = theme.colorScheme;
-      final isDark = theme.brightness == Brightness.dark;
-      final maxHeight = MediaQuery.sizeOf(sheetContext).height * 0.85;
-
-      return SafeArea(
-        top: false,
-        child: Container(
-          constraints: BoxConstraints(maxHeight: maxHeight),
-          margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-          decoration: BoxDecoration(
-            color: isDark
-                ? scheme.surfaceContainerHigh
-                : scheme.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(
-              color: scheme.outlineVariant.withValues(
-                alpha: isDark ? 0.25 : 0.35,
-              ),
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 14, 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            'Personalize App',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'Choose your vibe, colors & backgrounds',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Close',
-                      onPressed: () => Navigator.pop(sheetContext),
-                      style: IconButton.styleFrom(
-                        backgroundColor: scheme.surfaceContainerHighest,
-                      ),
-                      icon: const Icon(Icons.close_rounded, size: 20),
-                    ),
-                  ],
-                ),
-              ),
-              const Flexible(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(20, 10, 20, 24),
-                  child: PersonalizePanel(),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
+    title: 'Personalize App',
+    subtitle: 'Choose your vibe, colors & backgrounds',
+    body: const PersonalizePanel(),
+    maxHeightFraction: 0.84,
   );
 }
 
@@ -96,13 +31,12 @@ class PersonalizePanel extends StatelessWidget {
     final settings = context.watch<SettingsProvider>();
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
     final primary = scheme.primary;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        _SectionLabel('Theme Mode', color: primary),
+        _SectionLabel('THEME MODE', color: primary),
         const SizedBox(height: 10),
         Row(
           children: <Widget>[
@@ -136,14 +70,16 @@ class PersonalizePanel extends StatelessWidget {
         ),
         const SizedBox(height: 20),
 
-        _SectionLabel('Dynamic Color', color: primary),
+        _SectionLabel('DYNAMIC COLOR', color: primary),
         const SizedBox(height: 8),
         _PanelCard(
           child: Row(
             children: <Widget>[
-              ScallopBadge(
+              ExpressivePolygonBadge(
                 icon: Icons.palette_rounded,
-                color: primary,
+                color: scheme.onPrimaryContainer,
+                backgroundColor: scheme.primaryContainer,
+                polygon: ExpressivePolygon.cookie9,
                 size: 42,
                 iconSize: 20,
               ),
@@ -155,7 +91,7 @@ class PersonalizePanel extends StatelessWidget {
                     const Text(
                       'Dynamic Color',
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: AppTextSize.body,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -163,7 +99,7 @@ class PersonalizePanel extends StatelessWidget {
                     Text(
                       'Match app colors to wallpaper',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTextSize.small,
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
@@ -179,96 +115,86 @@ class PersonalizePanel extends StatelessWidget {
         ),
         const SizedBox(height: 20),
 
-        _SectionLabel('Accent Palette', color: primary),
+        _SectionLabel('ACCENT PALETTE', color: primary),
         const SizedBox(height: 4),
         Text(
           settings.dynamicColorEnabled
               ? 'Dynamic Color is active. Tap any palette or disable Dynamic Color to customize.'
-              : 'Select a custom accent theme (${AppTheme.getPaletteName(settings.selectedPalette)})',
-          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+              : 'Selected: ${AppTheme.getPaletteName(settings.selectedPalette)}',
+          style: TextStyle(
+            fontSize: AppTextSize.small,
+            color: scheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: 12),
         AnimatedOpacity(
           opacity: settings.dynamicColorEnabled ? 0.56 : 1.0,
-          duration: ExpressiveMotion.duration(
-            context,
-            const Duration(milliseconds: 200),
-          ),
+          duration: ExpressiveMotion.duration(context, AppMotion.fast),
           child: Wrap(
             spacing: 12,
             runSpacing: 12,
-            children: AppPalette.values.map((palette) {
-              final selected = settings.selectedPalette == palette;
-              final seed = AppTheme.getSeedColor(palette);
-              final label = AppTheme.getPaletteName(palette);
-              return Tooltip(
-                message: label,
-                child: Semantics(
-                  button: true,
-                  selected: selected,
-                  label: label,
-                  child: ExpressivePressable(
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(24),
-                      onTap: () async {
-                        HapticFeedback.selectionClick();
-                        if (settings.dynamicColorEnabled) {
-                          await settings.setDynamicColorEnabled(false);
-                        }
-                        await settings.setAppPalette(palette);
-                      },
-                      child: AnimatedScale(
-                        scale: selected ? 1.08 : 1.0,
-                        duration: ExpressiveMotion.duration(
-                          context,
-                          const Duration(milliseconds: 220),
-                        ),
-                        curve: ExpressiveMotion.springCurve,
-                        child: AnimatedContainer(
-                          duration: ExpressiveMotion.duration(
-                            context,
-                            const Duration(milliseconds: 180),
-                          ),
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: seed,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: selected
-                                  ? (isDark ? Colors.white : Colors.black87)
-                                  : Colors.white.withValues(alpha: 0.45),
-                              width: selected ? 2.5 : 1.5,
+            children: AppPalette.values
+                .map((palette) {
+                  final selected =
+                      !settings.dynamicColorEnabled &&
+                      settings.selectedPalette == palette;
+                  final seed = AppTheme.getSeedColor(palette);
+                  final label = AppTheme.getPaletteName(palette);
+                  final checkColor =
+                      ThemeData.estimateBrightnessForColor(seed) ==
+                          Brightness.light
+                      ? AppColors.black
+                      : AppColors.white;
+                  return Tooltip(
+                    message: label,
+                    child: Semantics(
+                      button: true,
+                      selected: selected,
+                      label: label,
+                      child: ExpressivePressable(
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () async {
+                            HapticFeedback.selectionClick();
+                            if (settings.dynamicColorEnabled) {
+                              await settings.setDynamicColorEnabled(false);
+                            }
+                            await settings.setAppPalette(palette);
+                          },
+                          child: AnimatedScale(
+                            scale: selected ? 1.08 : 1.0,
+                            duration: ExpressiveMotion.duration(
+                              context,
+                              AppMotion.fast,
                             ),
-                            boxShadow: <BoxShadow>[
-                              BoxShadow(
-                                color: seed.withValues(
-                                  alpha: selected ? 0.38 : 0.16,
-                                ),
-                                blurRadius: selected ? 10 : 4,
-                                offset: const Offset(0, 3),
+                            curve: ExpressiveMotion.standardCurve,
+                            child: Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: seed,
+                                shape: BoxShape.circle,
                               ),
-                            ],
+                              child: selected
+                                  ? Icon(
+                                      Icons.check_rounded,
+                                      color: checkColor,
+                                      size: 20,
+                                    )
+                                  : null,
+                            ),
                           ),
-                          child: selected
-                              ? const Icon(
-                                  Icons.check_rounded,
-                                  color: Colors.white,
-                                  size: 20,
-                                )
-                              : null,
                         ),
                       ),
                     ),
-                  ),
-                ),
-              );
-            }).toList(growable: false),
+                  );
+                })
+                .toList(growable: false),
           ),
         ),
         const SizedBox(height: 22),
 
-        _SectionLabel('Background Style', color: primary),
+        _SectionLabel('BACKGROUND STYLE', color: primary),
         const SizedBox(height: 10),
         SizedBox(
           height: 108,
@@ -280,7 +206,14 @@ class PersonalizePanel extends StatelessWidget {
             itemBuilder: (context, index) {
               final backdrop = AppBackdrop.values[index];
               final selected = settings.selectedBackdrop == backdrop;
-              final previewColors = backdrop.gradientColors(theme.brightness);
+              final isOled =
+                  theme.extension<AppBackdropTheme>()?.isOled ?? false;
+              final previewColors = backdrop == AppBackdrop.plain
+                  ? <Color>[
+                      isOled ? AppColors.black : scheme.surfaceContainer,
+                      isOled ? AppColors.black : scheme.surfaceContainerHigh,
+                    ]
+                  : backdrop.gradientColors(theme.brightness, isOled: isOled);
 
               return Semantics(
                 button: true,
@@ -288,7 +221,7 @@ class PersonalizePanel extends StatelessWidget {
                 label: '${backdrop.label} background',
                 child: ExpressivePressable(
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(AppShapes.row),
                     onTap: () {
                       HapticFeedback.selectionClick();
                       settings.setAppBackdrop(backdrop);
@@ -296,21 +229,15 @@ class PersonalizePanel extends StatelessWidget {
                     child: AnimatedContainer(
                       duration: ExpressiveMotion.duration(
                         context,
-                        const Duration(milliseconds: 180),
+                        AppMotion.fast,
                       ),
                       width: 92,
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? scheme.surfaceContainerHigh
+                        color: selected
+                            ? scheme.primaryContainer
                             : scheme.surfaceContainerLowest,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: selected
-                              ? primary
-                              : scheme.outlineVariant.withValues(alpha: 0.40),
-                          width: selected ? 2 : 1,
-                        ),
+                        borderRadius: BorderRadius.circular(AppShapes.row),
                       ),
                       child: Column(
                         children: <Widget>[
@@ -318,16 +245,13 @@ class PersonalizePanel extends StatelessWidget {
                             child: Container(
                               width: double.infinity,
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(
+                                  AppShapes.lg,
+                                ),
                                 gradient: LinearGradient(
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                   colors: previewColors,
-                                ),
-                                border: Border.all(
-                                  color: scheme.outlineVariant.withValues(
-                                    alpha: 0.35,
-                                  ),
                                 ),
                               ),
                               child: selected
@@ -335,10 +259,10 @@ class PersonalizePanel extends StatelessWidget {
                                       child: CircleAvatar(
                                         radius: 12,
                                         backgroundColor: primary,
-                                        child: const Icon(
+                                        child: Icon(
                                           Icons.check_rounded,
                                           size: 15,
-                                          color: Colors.white,
+                                          color: scheme.onPrimary,
                                         ),
                                       ),
                                     )
@@ -351,10 +275,13 @@ class PersonalizePanel extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight:
-                                  selected ? FontWeight.w800 : FontWeight.w600,
-                              color: selected ? primary : scheme.onSurface,
+                              fontSize: AppTextSize.caption,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              color: selected
+                                  ? scheme.onPrimaryContainer
+                                  : scheme.onSurface,
                             ),
                           ),
                         ],
@@ -379,13 +306,15 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w800,
-        color: color,
-        letterSpacing: 0.1,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.0,
+          color: color,
+        ),
       ),
     );
   }
@@ -408,73 +337,60 @@ class _ModePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final double radius = selected ? 100 : 16;
 
     return Semantics(
       button: true,
       selected: selected,
       label: label,
       child: ExpressivePressable(
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(radius),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(radius),
-              onTap: () {
-                HapticFeedback.selectionClick();
-                onTap();
-              },
-              child: AnimatedContainer(
-                duration: ExpressiveMotion.duration(
-                  context,
-                  const Duration(milliseconds: 200),
-                ),
-                curve: ExpressiveMotion.standardCurve,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 11,
-                ),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? scheme.secondaryContainer
-                      : scheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(radius),
-                  border: Border.all(
+        child: Material(
+          color: Colors.transparent,
+          shape: const StadiumBorder(),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onTap();
+            },
+            child: AnimatedContainer(
+              duration: ExpressiveMotion.duration(context, AppMotion.fast),
+              curve: ExpressiveMotion.standardCurve,
+              constraints: const BoxConstraints(minHeight: 44),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+              decoration: ShapeDecoration(
+                color: selected
+                    ? scheme.secondaryContainer
+                    : scheme.surfaceContainerHighest,
+                shape: const StadiumBorder(),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Icon(
+                    icon,
+                    size: 16,
                     color: selected
-                        ? scheme.primary
-                        : scheme.outlineVariant.withValues(alpha: 0.35),
-                    width: selected ? 1.5 : 1,
+                        ? scheme.onSecondaryContainer
+                        : scheme.onSurfaceVariant,
                   ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    Icon(
-                      icon,
-                      size: 16,
-                      color: selected
-                          ? scheme.onSecondaryContainer
-                          : scheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight:
-                              selected ? FontWeight.w800 : FontWeight.w600,
-                          color: selected
-                              ? scheme.onSecondaryContainer
-                              : scheme.onSurface,
-                        ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: AppTextSize.small,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                        color: selected
+                            ? scheme.onSecondaryContainer
+                            : scheme.onSurfaceVariant,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -491,20 +407,13 @@ class _PanelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: isDark
-            ? scheme.surfaceContainerLow
-            : scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.28),
-        ),
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppShapes.card),
       ),
       child: child,
     );

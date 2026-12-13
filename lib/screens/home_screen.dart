@@ -13,8 +13,13 @@ import '../providers/show_provider.dart';
 import '../services/app_update_service.dart';
 import '../services/omdb_service.dart';
 import '../services/tmdb_service.dart';
+import '../theme/app_motion.dart';
+import '../theme/app_shapes.dart';
 import '../utils/status_style.dart';
+import '../widgets/expressive_empty_state.dart';
 import '../widgets/expressive_motion.dart';
+import '../widgets/expressive_progress.dart';
+import '../widgets/expressive_sheet.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/personalize_panel.dart';
 import '../widgets/poster_image.dart';
@@ -259,8 +264,8 @@ class HomeScreenState extends State<HomeScreen> {
     if ((clampedOffset - currentOffset).abs() > 1.0) {
       _categoryScrollController.animateTo(
         clampedOffset,
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOutCubic,
+        duration: AppMotion.medium,
+        curve: AppMotion.emphasized,
       );
     }
   }
@@ -284,8 +289,8 @@ class HomeScreenState extends State<HomeScreen> {
       if (currentPage != index) {
         _pageController.animateToPage(
           index,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOutCubic,
+          duration: AppMotion.medium,
+          curve: AppMotion.emphasized,
         );
       }
     }
@@ -741,208 +746,122 @@ class HomeScreenState extends State<HomeScreen> {
   // ==========================================================
 
   void _openSortFilterSheet() {
-    showModalBottomSheet(
+    showExpressiveModalSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) {
-        final theme = Theme.of(context);
+      title: 'Sort & Filter',
+      subtitle: 'Order and filter titles in your watchlist',
+      maxHeightFraction: 0.65,
+      body: StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          final scheme = Theme.of(sheetContext).colorScheme;
 
-        final isDark = theme.brightness == Brightness.dark;
-
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 14,
-            right: 14,
-            bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
-            child: Container(
-              decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF0F172A).withValues(alpha: 0.68)
-                    : Colors.white.withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.22)
-                      : Colors.black.withValues(alpha: 0.12),
-                  width: 1.2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.12),
-                    blurRadius: 30,
-                    spreadRadius: 2,
-                    offset: const Offset(0, 10),
+          Widget buildChip({
+            required String label,
+            required bool selected,
+            required VoidCallback onTap,
+          }) {
+            return Material(
+              color: selected
+                  ? scheme.secondaryContainer
+                  : scheme.surfaceContainerHighest,
+              shape: const StadiumBorder(),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: onTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 40),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 9,
+                    ),
+                    child: Text(
+                      label,
+                      style: Theme.of(sheetContext).textTheme.labelLarge
+                          ?.copyWith(
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                            color: selected
+                                ? scheme.onSecondaryContainer
+                                : scheme.onSurfaceVariant,
+                          ),
+                    ),
                   ),
-                ],
+                ),
               ),
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-              child: StatefulBuilder(
-                builder: (context, setSheetState) {
-                  final primary = theme.colorScheme.primary;
+            );
+          }
 
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Center(
-                        child: Container(
-                          width: 38,
-                          height: 4,
-                          margin: const EdgeInsets.only(bottom: 16),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.3)
-                                : Colors.black.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: <Widget>[
-                          Text(
-                            'Sort & Filter',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              color: primary,
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.close_rounded),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                            onPressed: () => Navigator.pop(context),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      Text(
-                        'Sort By',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: theme.colorScheme.onSurface,
-                        ),
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: SortOption.values.map((opt) {
-                          final name = opt == SortOption.dateAdded
-                              ? 'Recent Activity'
-                              : opt == SortOption.rating
-                              ? 'Rating'
-                              : opt == SortOption.title
-                              ? 'Title (A-Z)'
-                              : 'Release Year';
-
-                          final isSelected = _currentSort == opt;
-
-                          return ChoiceChip(
-                            label: Text(name),
-                            selected: isSelected,
-                            selectedColor: primary.withValues(alpha: 0.3),
-                            backgroundColor: isDark
-                                ? Colors.white.withValues(alpha: 0.1)
-                                : Colors.black.withValues(alpha: 0.06),
-                            side: BorderSide(
-                              color: isSelected
-                                  ? primary
-                                  : isDark
-                                  ? Colors.white.withValues(alpha: 0.18)
-                                  : Colors.black.withValues(alpha: 0.1),
-                            ),
-                            labelStyle: TextStyle(
-                              color: isSelected
-                                  ? primary
-                                  : theme.colorScheme.onSurface,
-                              fontWeight: isSelected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                            ),
-                            onSelected: (_) {
-                              setState(() => _currentSort = opt);
-
-                              setSheetState(() {});
-                            },
-                          );
-                        }).toList(),
-                      ),
-
-                      const SizedBox(height: 18),
-
-                      Text(
-                        'Format Filter',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: theme.colorScheme.onSurface,
-                        ),
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: TypeFilter.values.map((tf) {
-                          final name = tf == TypeFilter.all
-                              ? 'All Formats'
-                              : tf == TypeFilter.movies
-                              ? 'Movies Only'
-                              : 'Series Only';
-
-                          final isSelected = _typeFilter == tf;
-
-                          return ChoiceChip(
-                            label: Text(name),
-                            selected: isSelected,
-                            selectedColor: primary.withValues(alpha: 0.3),
-                            backgroundColor: isDark
-                                ? Colors.white.withValues(alpha: 0.1)
-                                : Colors.black.withValues(alpha: 0.06),
-                            side: BorderSide(
-                              color: isSelected
-                                  ? primary
-                                  : isDark
-                                  ? Colors.white.withValues(alpha: 0.18)
-                                  : Colors.black.withValues(alpha: 0.1),
-                            ),
-                            labelStyle: TextStyle(
-                              color: isSelected
-                                  ? primary
-                                  : theme.colorScheme.onSurface,
-                              fontWeight: isSelected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                            ),
-                            onSelected: (_) {
-                              setState(() => _typeFilter = tf);
-
-                              setSheetState(() {});
-                            },
-                          );
-                        }).toList(),
-                      ),
-                    ],
-                  );
-                },
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                'SORT BY',
+                style: Theme.of(sheetContext).textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.0,
+                  color: scheme.primary,
+                ),
               ),
-            ),
-          ),
-        );
-      },
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: SortOption.values
+                    .map((opt) {
+                      final name = switch (opt) {
+                        SortOption.dateAdded => 'Recent Activity',
+                        SortOption.rating => 'Rating',
+                        SortOption.title => 'Title (A-Z)',
+                        SortOption.year => 'Release Year',
+                      };
+                      return buildChip(
+                        label: name,
+                        selected: _currentSort == opt,
+                        onTap: () {
+                          setState(() => _currentSort = opt);
+                          setSheetState(() {});
+                        },
+                      );
+                    })
+                    .toList(growable: false),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'FORMAT FILTER',
+                style: Theme.of(sheetContext).textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.0,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: TypeFilter.values
+                    .map((tf) {
+                      final name = switch (tf) {
+                        TypeFilter.all => 'All Formats',
+                        TypeFilter.movies => 'Movies Only',
+                        TypeFilter.series => 'Series Only',
+                      };
+                      return buildChip(
+                        label: name,
+                        selected: _typeFilter == tf,
+                        onTap: () {
+                          setState(() => _typeFilter = tf);
+                          setSheetState(() {});
+                        },
+                      );
+                    })
+                    .toList(growable: false),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -953,21 +872,27 @@ class HomeScreenState extends State<HomeScreen> {
   Future<void> _deleteShow(Show show) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Title?'),
-        content: Text('Do you want to remove "${show.title}" from Watcher?'),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          title: const Text('Delete Title?'),
+          content: Text('Do you want to remove "${show.title}" from Watcher?'),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
     );
 
     if (confirmed == true && mounted) {
@@ -1159,13 +1084,7 @@ class HomeScreenState extends State<HomeScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
-                  Text(
-                    'Watcher',
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
+                  Text('Watcher', style: theme.textTheme.headlineMedium),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -1199,13 +1118,14 @@ class HomeScreenState extends State<HomeScreen> {
             ),
             if (provider.libraryLoadFailed)
               _LibraryLoadErrorBanner(
-                message: provider.libraryLoadError ??
+                message:
+                    provider.libraryLoadError ??
                     'Your saved library could not be read.',
                 onStartFresh: () => _confirmStartFresh(provider),
               ),
 
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
               child: _GlassSearchBar(
                 controller: _searchController,
                 focusNode: _searchFocus,
@@ -1251,7 +1171,7 @@ class HomeScreenState extends State<HomeScreen> {
                       if (provider.allCustomTags.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         SizedBox(
-                          height: 32,
+                          height: 40,
                           child: ListView.separated(
                             physics: const BouncingScrollPhysics(),
                             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1263,14 +1183,19 @@ class HomeScreenState extends State<HomeScreen> {
                               if (index == 0) {
                                 final isSelected = provider.selectedTag == null;
                                 return FilterChip(
-                                  label: const Text(
+                                  showCheckmark: false,
+                                  label: Text(
                                     'All Tags',
-                                    style: TextStyle(fontSize: 11),
+                                    style: TextStyle(
+                                      fontSize:
+                                          theme.textTheme.labelMedium?.fontSize,
+                                    ),
                                   ),
                                   selected: isSelected,
-                                  visualDensity: VisualDensity.compact,
+                                  backgroundColor:
+                                      theme.colorScheme.surfaceContainerLowest,
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
+                                    horizontal: 6,
                                   ),
                                   onSelected: (_) =>
                                       provider.setSelectedTag(null),
@@ -1279,14 +1204,19 @@ class HomeScreenState extends State<HomeScreen> {
                               final tag = provider.allCustomTags[index - 1];
                               final isSelected = provider.selectedTag == tag;
                               return FilterChip(
+                                showCheckmark: false,
                                 label: Text(
                                   '#$tag',
-                                  style: const TextStyle(fontSize: 11),
+                                  style: TextStyle(
+                                    fontSize:
+                                        theme.textTheme.labelMedium?.fontSize,
+                                  ),
                                 ),
                                 selected: isSelected,
-                                visualDensity: VisualDensity.compact,
+                                backgroundColor:
+                                    theme.colorScheme.surfaceContainerLowest,
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
+                                  horizontal: 6,
                                 ),
                                 onSelected: (selected) {
                                   provider.setSelectedTag(
@@ -1346,13 +1276,15 @@ class HomeScreenState extends State<HomeScreen> {
                                     }
 
                                     return ListView.builder(
-                                      scrollCacheExtent: const ScrollCacheExtent.pixels(350),
+                                      scrollCacheExtent:
+                                          const ScrollCacheExtent.pixels(350),
                                       physics: const BouncingScrollPhysics(),
-                                      padding: const EdgeInsets.fromLTRB(
+                                      padding: EdgeInsets.fromLTRB(
                                         16,
                                         6,
                                         16,
-                                        124,
+                                        MediaQuery.paddingOf(context).bottom +
+                                            110,
                                       ),
                                       itemCount: categoryShows.length,
                                       itemBuilder: (context, index) {
@@ -1450,38 +1382,24 @@ class _GlassSearchBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
 
     return AnimatedContainer(
-      duration: ExpressiveMotion.duration(
-        context,
-        const Duration(milliseconds: 180),
-      ),
+      duration: ExpressiveMotion.duration(context, AppMotion.fast),
       curve: ExpressiveMotion.standardCurve,
-      decoration: BoxDecoration(
-        color: isDark
-            ? colors.surfaceContainerHigh
-            : colors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(
-          color: isFocused
-              ? colors.primary.withValues(alpha: 0.70)
-              : colors.outlineVariant.withValues(alpha: 0.30),
-          width: isFocused ? 1.5 : 1,
+      decoration: ShapeDecoration(
+        color: colors.surfaceContainerLowest,
+        shape: StadiumBorder(
+          side: isFocused
+              ? BorderSide(
+                  color: colors.primary.withValues(alpha: 0.55),
+                  width: 1.5,
+                )
+              : AppDepth.hairlineSide(theme.brightness),
         ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: isFocused
-                ? colors.primary.withValues(alpha: 0.16)
-                : Colors.black.withValues(alpha: isDark ? 0.18 : 0.04),
-            blurRadius: isFocused ? 18 : 10,
-            spreadRadius: isFocused ? 1 : 0,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        shadows: AppDepth.card(theme.brightness),
       ),
       child: SizedBox(
-        height: 50,
+        height: 52,
         child: Row(
           children: <Widget>[
             const SizedBox(width: 16),
@@ -1500,7 +1418,7 @@ class _GlassSearchBar extends StatelessWidget {
                 focusNode: focusNode,
                 onChanged: onChanged,
                 textInputAction: TextInputAction.search,
-                style: const TextStyle(fontSize: 15),
+                style: theme.textTheme.bodyLarge,
                 decoration: const InputDecoration(
                   hintText: 'Search movie or series...',
                   border: InputBorder.none,
@@ -1515,10 +1433,7 @@ class _GlassSearchBar extends StatelessWidget {
             ),
 
             AnimatedSwitcher(
-              duration: ExpressiveMotion.duration(
-                context,
-                const Duration(milliseconds: 180),
-              ),
+              duration: ExpressiveMotion.duration(context, AppMotion.fast),
               child: loading
                   ? const Padding(
                       key: ValueKey<String>('loading'),
@@ -1548,12 +1463,12 @@ class _GlassSearchBar extends StatelessWidget {
                 child: InkWell(
                   onTap: onAdd,
                   customBorder: const CircleBorder(),
-                  child: const SizedBox(
-                    width: 36,
-                    height: 36,
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
                     child: Icon(
                       Icons.add_rounded,
-                      color: Colors.white,
+                      color: colors.onPrimary,
                       size: 24,
                     ),
                   ),
@@ -1625,32 +1540,17 @@ class _OnlineSearchPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    final isDark = theme.brightness == Brightness.dark;
-
     final provider = context.watch<ShowProvider>();
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: Container(
-        decoration: BoxDecoration(
-          color: isDark
-              ? const Color(0xFF0F172A).withValues(alpha: 0.90)
-              : Colors.white.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.18)
-                : Colors.black.withValues(alpha: 0.12),
-            width: 1.2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.12),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppShapes.card),
+        border: Border.fromBorderSide(AppDepth.hairlineSide(theme.brightness)),
+        boxShadow: AppDepth.floating(theme.brightness),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppShapes.card),
         child: Container(
           constraints: const BoxConstraints(maxHeight: 280),
           child: loading && results.isEmpty
@@ -1659,10 +1559,7 @@ class _OnlineSearchPanel extends StatelessWidget {
                   child: Center(
                     child: Text(
                       'Searching...',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: theme.colorScheme.onSurface,
-                      ),
+                      style: theme.textTheme.bodyMedium,
                     ),
                   ),
                 )
@@ -1675,8 +1572,7 @@ class _OnlineSearchPanel extends StatelessWidget {
                       Text(
                         error!,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13,
+                        style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.error,
                         ),
                       ),
@@ -1698,8 +1594,7 @@ class _OnlineSearchPanel extends StatelessWidget {
                       Text(
                         'No online suggestions for "$query".',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13,
+                        style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
@@ -1719,9 +1614,7 @@ class _OnlineSearchPanel extends StatelessWidget {
                   itemCount: results.length + 1,
                   separatorBuilder: (_, _) => Divider(
                     height: 1,
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.black.withValues(alpha: 0.08),
+                    color: AppDepth.hairline(theme.brightness),
                   ),
                   itemBuilder: (context, index) {
                     if (index == results.length) {
@@ -1735,9 +1628,7 @@ class _OnlineSearchPanel extends StatelessWidget {
                           'Not listed? Add "$query" manually',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                          style: theme.textTheme.labelLarge?.copyWith(
                             color: theme.colorScheme.primary,
                           ),
                         ),
@@ -1762,7 +1653,7 @@ class _OnlineSearchPanel extends StatelessWidget {
                           );
 
                     final statusColor = existing != null
-                        ? StatusStyle.color(existing.status)
+                        ? StatusStyle.color(existing.status, theme.brightness)
                         : theme.colorScheme.primary;
 
                     return ListTile(
@@ -1775,26 +1666,19 @@ class _OnlineSearchPanel extends StatelessWidget {
                         url: item.posterUrl,
                         width: 34,
                         height: 50,
-                        radius: 6,
+                        radius: AppShapes.groupInner,
                       ),
                       title: Text(
                         item.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          color: theme.colorScheme.onSurface,
-                        ),
+                        style: theme.textTheme.titleSmall,
                       ),
                       subtitle: Text(
                         '${item.type} • ${item.year}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                        style: theme.textTheme.bodySmall,
                       ),
                       trailing: existing == null
                           ? Icon(
@@ -1804,14 +1688,16 @@ class _OnlineSearchPanel extends StatelessWidget {
                             )
                           : Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
+                                horizontal: 9,
                                 vertical: 5,
                               ),
                               decoration: BoxDecoration(
-                                color: statusColor.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: statusColor.withValues(alpha: 0.35),
+                                color: Color.alphaBlend(
+                                  statusColor.withValues(alpha: 0.16),
+                                  theme.colorScheme.surfaceContainerLowest,
+                                ),
+                                borderRadius: BorderRadius.circular(
+                                  AppShapes.pill,
                                 ),
                               ),
                               child: Row(
@@ -1825,9 +1711,8 @@ class _OnlineSearchPanel extends StatelessWidget {
                                   const SizedBox(width: 4),
                                   Text(
                                     existing.status,
-                                    style: TextStyle(
+                                    style: theme.textTheme.labelSmall?.copyWith(
                                       color: statusColor,
-                                      fontSize: 10.5,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -1865,92 +1750,73 @@ class _CategoryPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final color = StatusStyle.color(category);
-    final double chipRadius = selected ? 100 : 14;
+    final color = StatusStyle.color(category, theme.brightness);
+    final activeBg = StatusStyle.pillBackground(
+      category,
+      scheme,
+      theme.brightness,
+    );
 
     return ExpressivePressable(
       pressedScale: 0.96,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(chipRadius),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(chipRadius),
-            child: AnimatedContainer(
-              duration: ExpressiveMotion.duration(
-                context,
-                const Duration(milliseconds: 220),
+      child: Material(
+        color: Colors.transparent,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const StadiumBorder(),
+          child: AnimatedContainer(
+            duration: ExpressiveMotion.duration(context, AppMotion.fast),
+            curve: ExpressiveMotion.standardCurve,
+            constraints: const BoxConstraints(minHeight: 40),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: ShapeDecoration(
+              color: selected ? activeBg : scheme.surfaceContainerLowest,
+              shape: StadiumBorder(
+                side: selected
+                    ? BorderSide.none
+                    : AppDepth.hairlineSide(theme.brightness),
               ),
-              curve: ExpressiveMotion.standardCurve,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected
-                    ? color.withValues(alpha: isDark ? 0.28 : 0.18)
-                    : scheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(chipRadius),
-                border: Border.all(
-                  color: selected
-                      ? color.withValues(alpha: 0.85)
-                      : scheme.outlineVariant.withValues(alpha: 0.30),
-                  width: selected ? 1.5 : 1,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  category,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: selected ? color : scheme.onSurfaceVariant,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  ),
                 ),
-                boxShadow: selected
-                    ? <BoxShadow>[
-                        BoxShadow(
-                          color: color.withValues(alpha: 0.22),
-                          blurRadius: 10,
-                          spreadRadius: 0.5,
-                        ),
-                      ]
-                    : null,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    category,
-                    style: TextStyle(
-                      color: selected ? color : scheme.onSurface,
-                      fontSize: 13,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                    ),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1.5,
                   ),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 1.5,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? color.withValues(alpha: 0.18)
+                        : scheme.surface,
+                    borderRadius: BorderRadius.circular(AppShapes.pill),
+                  ),
+                  child: AnimatedSwitcher(
+                    duration: ExpressiveMotion.duration(
+                      context,
+                      AppMotion.fast,
                     ),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? color.withValues(alpha: isDark ? 0.30 : 0.20)
-                          : scheme.onSurface.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                    child: AnimatedSwitcher(
-                      duration: ExpressiveMotion.duration(
-                        context,
-                        const Duration(milliseconds: 180),
-                      ),
-                      child: Text(
-                        '$count',
-                        key: ValueKey<int>(count),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          fontFeatures: const <FontFeature>[
-                            FontFeature.tabularFigures(),
-                          ],
-                          color: selected ? color : scheme.onSurfaceVariant,
-                        ),
+                    child: Text(
+                      '$count',
+                      key: ValueKey<int>(count),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: selected ? color : scheme.onSurfaceVariant,
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -2004,7 +1870,7 @@ class _ShowRowState extends State<_ShowRow> {
   }
 
   String? _movieReleaseYear(Show show) {
-    final match = RegExp(r'(?:19|20)\\d{2}').firstMatch(show.yearText);
+    final match = RegExp(r'(?:19|20)\d{2}').firstMatch(show.yearText);
 
     return match?.group(0);
   }
@@ -2078,18 +1944,22 @@ class _ShowRowState extends State<_ShowRow> {
   @override
   Widget build(BuildContext context) {
     final show = widget.show;
-
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    final typeColor = show.isSeries
-        ? const Color(0xFF269CDE)
-        : const Color(0xFF9C28B4);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     final typeBackground = show.isSeries
-        ? const Color(0xFFDDF3FF)
-        : const Color(0xFFF6DFF7);
+        ? scheme.primaryContainer
+        : scheme.tertiaryContainer;
+    final typeForeground = show.isSeries
+        ? scheme.onPrimaryContainer
+        : scheme.onTertiaryContainer;
 
-    final statusColor = StatusStyle.color(show.status);
+    final statusColor = StatusStyle.color(show.status, theme.brightness);
+    final statusBg = StatusStyle.pillBackground(
+      show.status,
+      scheme,
+      theme.brightness,
+    );
 
     final knownCount = show.currentSeasonEpisodeCount;
 
@@ -2118,24 +1988,28 @@ class _ShowRowState extends State<_ShowRow> {
       child: GestureDetector(
         onLongPress: widget.onDelete,
         child: GlassContainer(
-          borderRadius: 22,
-            padding: const EdgeInsets.all(10),
-            onTap: widget.onOpen,
-            child: SizedBox(
-              height: 115,
+          borderRadius: AppShapes.featureTile,
+          padding: const EdgeInsets.all(10),
+          onTap: widget.onOpen,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 115),
+            child: IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Hero(
-                    tag: 'poster-${show.id}',
-                    child: PosterImage(
-                      url: show.posterUrl,
-                      width: 80,
-                      height: 115,
-                      radius: 12,
-                      onLoadFailed: () => unawaited(
-                        context.read<ShowProvider>().repairPosterIfMissing(
-                          show.id,
+                  Align(
+                    alignment: Alignment.topCenter,
+                    child: Hero(
+                      tag: 'poster-${show.id}',
+                      child: PosterImage(
+                        url: show.posterUrl,
+                        width: 80,
+                        height: 115,
+                        radius: AppShapes.md,
+                        onLoadFailed: () => unawaited(
+                          context.read<ShowProvider>().repairPosterIfMissing(
+                            show.id,
+                          ),
                         ),
                       ),
                     ),
@@ -2156,9 +2030,7 @@ class _ShowRowState extends State<_ShowRow> {
                               show.title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
+                              style: theme.textTheme.titleSmall?.copyWith(
                                 height: 1.2,
                               ),
                             ),
@@ -2170,18 +2042,19 @@ class _ShowRowState extends State<_ShowRow> {
                               children: <Widget>[
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
+                                    horizontal: 8,
+                                    vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: typeBackground.withValues(alpha: 0.8),
-                                    borderRadius: BorderRadius.circular(8),
+                                    color: typeBackground,
+                                    borderRadius: BorderRadius.circular(
+                                      AppShapes.pill,
+                                    ),
                                   ),
                                   child: Text(
                                     show.type,
-                                    style: TextStyle(
-                                      color: typeColor,
-                                      fontSize: 11,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: typeForeground,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -2189,128 +2062,112 @@ class _ShowRowState extends State<_ShowRow> {
 
                                 const SizedBox(width: 6),
 
-                                Theme(
-                                  data: Theme.of(context).copyWith(
-                                    popupMenuTheme: PopupMenuThemeData(
-                                      color: isDark
-                                          ? const Color(0xFF1E293B)
-                                          : Colors.white,
-                                      elevation: 8,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(18),
-                                        side: BorderSide(
-                                          color: isDark
-                                              ? Colors.white.withValues(alpha: 0.12)
-                                              : Colors.black.withValues(alpha: 0.08),
-                                        ),
+                                PopupMenuButton<String>(
+                                  initialValue: show.status,
+                                  tooltip: 'Change Status',
+                                  offset: const Offset(0, 32),
+                                  onSelected: (newStatus) {
+                                    context.read<ShowProvider>().setStatus(
+                                      show.id,
+                                      newStatus,
+                                    );
+                                  },
+                                  itemBuilder: (context) =>
+                                      StatusStyle.statuses.map((status) {
+                                        final isCurrent = show.status == status;
+
+                                        final color = StatusStyle.color(
+                                          status,
+                                          theme.brightness,
+                                        );
+
+                                        return PopupMenuItem<String>(
+                                          value: status,
+                                          height: 40,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                          ),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: isCurrent
+                                                  ? Color.alphaBlend(
+                                                      color.withValues(
+                                                        alpha: 0.22,
+                                                      ),
+                                                      scheme
+                                                          .surfaceContainerLowest,
+                                                    )
+                                                  : scheme
+                                                        .surfaceContainerLowest,
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    AppShapes.pill,
+                                                  ),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: <Widget>[
+                                                Icon(
+                                                  StatusStyle.icon(status),
+                                                  size: 13,
+                                                  color: color,
+                                                ),
+                                                const SizedBox(width: 5),
+                                                Text(
+                                                  status,
+                                                  style: theme
+                                                      .textTheme
+                                                      .labelMedium
+                                                      ?.copyWith(
+                                                        fontWeight: isCurrent
+                                                            ? FontWeight.w700
+                                                            : FontWeight.w500,
+                                                        color: color,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        );
+                                      }).toList(),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: statusBg,
+                                      borderRadius: BorderRadius.circular(
+                                        AppShapes.pill,
                                       ),
                                     ),
-                                  ),
-                                  child: PopupMenuButton<String>(
-                                    initialValue: show.status,
-                                    tooltip: 'Change Status',
-                                    offset: const Offset(0, 32),
-                                    onSelected: (newStatus) {
-                                      context.read<ShowProvider>().setStatus(
-                                        show.id,
-                                        newStatus,
-                                      );
-                                    },
-                                    itemBuilder: (context) =>
-                                        StatusStyle.statuses.map((status) {
-                                          final isCurrent =
-                                              show.status == status;
-
-                                          final color = StatusStyle.color(
-                                            status,
-                                          );
-
-                                          return PopupMenuItem<String>(
-                                            value: status,
-                                            height: 38,
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                            ),
-                                            child: Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 4,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color: isCurrent
-                                                    ? color.withValues(alpha: .18)
-                                                    : color.withValues(alpha: .06),
-                                                borderRadius:
-                                                    BorderRadius.circular(16),
-                                                border: Border.all(
-                                                  color: isCurrent
-                                                      ? color
-                                                      : color.withValues(alpha: .25),
-                                                  width: isCurrent ? 1.5 : 1,
-                                                ),
-                                              ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: <Widget>[
-                                                  Icon(
-                                                    StatusStyle.icon(status),
-                                                    size: 13,
-                                                    color: color,
-                                                  ),
-                                                  const SizedBox(width: 5),
-                                                  Text(
-                                                    status,
-                                                    style: TextStyle(
-                                                      fontSize: 11.5,
-                                                      fontWeight: isCurrent
-                                                          ? FontWeight.w700
-                                                          : FontWeight.w500,
-                                                      color: color,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          );
-                                        }).toList(),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: statusColor.withValues(alpha: .15),
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: statusColor.withValues(alpha: .4),
-                                          width: 1,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        Icon(
+                                          StatusStyle.icon(show.status),
+                                          size: 11,
+                                          color: statusColor,
                                         ),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: <Widget>[
-                                          Icon(
-                                            StatusStyle.icon(show.status),
-                                            size: 11,
-                                            color: statusColor,
-                                          ),
-                                          const SizedBox(width: 3),
-                                          Text(
-                                            show.status,
-                                            style: TextStyle(
-                                              color: statusColor,
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          Icon(
-                                            Icons.arrow_drop_down_rounded,
-                                            size: 14,
-                                            color: statusColor,
-                                          ),
-                                        ],
-                                      ),
+                                        const SizedBox(width: 3),
+                                        Text(
+                                          show.status,
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                                color: statusColor,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                        ),
+                                        Icon(
+                                          Icons.arrow_drop_down_rounded,
+                                          size: 14,
+                                          color: statusColor,
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -2326,32 +2183,10 @@ class _ShowRowState extends State<_ShowRow> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
-                              SizedBox(
-                                width: 64,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: TweenAnimationBuilder<double>(
-                                    tween: Tween<double>(end: progress ?? 0.0),
-                                    duration: ExpressiveMotion.duration(
-                                      context,
-                                      const Duration(milliseconds: 260),
-                                    ),
-                                    curve: ExpressiveMotion.standardCurve,
-                                    builder: (context, value, _) {
-                                      return LinearProgressIndicator(
-                                        value: value,
-                                        minHeight: 4,
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.primary,
-                                        backgroundColor: Theme.of(context)
-                                            .colorScheme
-                                            .primary
-                                            .withValues(alpha: 0.18),
-                                      );
-                                    },
-                                  ),
-                                ),
+                              ExpressiveLinearProgress(
+                                value: progress ?? 0.0,
+                                color: Theme.of(context).colorScheme.primary,
+                                height: 8,
                               ),
 
                               const SizedBox(height: 3),
@@ -2359,7 +2194,7 @@ class _ShowRowState extends State<_ShowRow> {
                               AnimatedSwitcher(
                                 duration: ExpressiveMotion.duration(
                                   context,
-                                  const Duration(milliseconds: 180),
+                                  AppMotion.fast,
                                 ),
                                 transitionBuilder: (child, anim) {
                                   return FadeTransition(
@@ -2376,16 +2211,7 @@ class _ShowRowState extends State<_ShowRow> {
                                 child: Text(
                                   epText,
                                   key: ValueKey<String>(epText),
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    fontFeatures: const <FontFeature>[
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
-                                  ),
+                                  style: theme.textTheme.labelMedium,
                                 ),
                               ),
                             ],
@@ -2407,7 +2233,7 @@ class _ShowRowState extends State<_ShowRow> {
                           children: <Widget>[
                             RoundStepButton(
                               isAdd: false,
-                              size: 32,
+                              size: 36,
                               onPressed:
                                   show.currentSeason == 1 &&
                                       show.currentEpisode == 0
@@ -2415,11 +2241,11 @@ class _ShowRowState extends State<_ShowRow> {
                                   : widget.onDecrement,
                             ),
 
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 6),
 
                             RoundStepButton(
                               isAdd: true,
-                              size: 32,
+                              size: 36,
                               onPressed: widget.onIncrement,
                             ),
                           ],
@@ -2432,6 +2258,7 @@ class _ShowRowState extends State<_ShowRow> {
             ),
           ),
         ),
+      ),
     );
   }
 }
@@ -2456,25 +2283,17 @@ class _MovieMetaCapsules extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
 
     return Align(
       alignment: Alignment.centerLeft,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppShapes.pill),
         child: Container(
           constraints: const BoxConstraints(maxWidth: double.infinity),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
           decoration: BoxDecoration(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.075)
-                : colors.surface.withValues(alpha: 0.52),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.13)
-                  : Colors.black.withValues(alpha: 0.075),
-            ),
+            color: colors.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(AppShapes.pill),
           ),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -2493,11 +2312,9 @@ class _MovieMetaCapsules extends StatelessWidget {
                     items[index].label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10.8,
+                    style: theme.textTheme.labelSmall?.copyWith(
                       height: 1,
                       fontWeight: FontWeight.w700,
-                      color: colors.onSurfaceVariant,
                       letterSpacing: -0.08,
                     ),
                   ),
@@ -2578,63 +2395,17 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final accent = category == 'All'
         ? colors.primary
-        : StatusStyle.color(category);
+        : StatusStyle.color(category, theme.brightness);
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(28),
-              child: Container(
-                width: 78,
-                height: 78,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: accent.withValues(alpha: 0.26)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: accent.withValues(alpha: 0.10),
-                      blurRadius: 24,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: Icon(_iconForCategory(), size: 38, color: accent),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              _titleForCategory(),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.2,
-              ),
-            ),
-            const SizedBox(height: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 285),
-              child: Text(
-                _subtitleForCategory(),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  height: 1.35,
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return ExpressiveEmptyState(
+      icon: _iconForCategory(),
+      title: _titleForCategory(),
+      message: _subtitleForCategory(),
+      color: accent,
     );
   }
 }
@@ -2654,13 +2425,14 @@ class _LibraryLoadErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Material(
         color: colors.errorContainer,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppShapes.banner),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 8, 8),
           child: Column(
@@ -2669,15 +2441,16 @@ class _LibraryLoadErrorBanner extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Icon(Icons.error_outline_rounded,
-                      color: colors.onErrorContainer),
+                  Icon(
+                    Icons.error_outline_rounded,
+                    color: colors.onErrorContainer,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       message,
-                      style: TextStyle(
+                      style: theme.textTheme.bodyMedium?.copyWith(
                         color: colors.onErrorContainer,
-                        fontSize: 13,
                         height: 1.35,
                       ),
                     ),

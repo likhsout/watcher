@@ -1,8 +1,13 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/app_update_service.dart';
+import 'expressive_motion.dart';
+import 'expressive_shapes.dart';
+import '../theme/app_text.dart';
+import '../theme/app_shapes.dart';
+import '../theme/app_motion.dart';
+import '../theme/app_colors.dart';
 
 class UpdatePopupDialog extends StatefulWidget {
   final AppReleaseInfo release;
@@ -25,7 +30,7 @@ class UpdatePopupDialog extends StatefulWidget {
     await showDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierColor: Colors.black.withValues(alpha: 0.65),
+      barrierColor: AppColors.black.withValues(alpha: 0.65),
       builder: (ctx) => UpdatePopupDialog(
         release: release,
         currentVersion: currentVersion,
@@ -49,11 +54,11 @@ class _UpdatePopupDialogState extends State<UpdatePopupDialog>
     super.initState();
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 320),
+      duration: AppMotion.medium,
     );
     _scaleAnimation = CurvedAnimation(
       parent: _animController,
-      curve: Curves.easeOutBack,
+      curve: ExpressiveMotion.springCurve,
     );
     _fadeAnimation = CurvedAnimation(
       parent: _animController,
@@ -74,7 +79,9 @@ class _UpdatePopupDialogState extends State<UpdatePopupDialog>
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('UpdatePopupDialog._launchUrl: $e');
+    }
   }
 
   String _formatDate(DateTime? dt) {
@@ -100,7 +107,6 @@ class _UpdatePopupDialogState extends State<UpdatePopupDialog>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
     final primary = colors.primary;
     final release = widget.release;
 
@@ -114,383 +120,328 @@ class _UpdatePopupDialogState extends State<UpdatePopupDialog>
         scale: _scaleAnimation,
         child: Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-          child: Container(
-            constraints: BoxConstraints(
-              maxWidth: maxWidth,
-              maxHeight: maxHeight,
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(28),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF0D1424).withValues(alpha: 0.92)
-                        : Colors.white.withValues(alpha: 0.94),
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.14)
-                          : Colors.black.withValues(alpha: 0.08),
-                      width: 1.2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: primary.withValues(alpha: isDark ? 0.25 : 0.15),
-                        blurRadius: 40,
-                        spreadRadius: -4,
-                        offset: const Offset(0, 16),
-                      ),
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: isDark ? 0.50 : 0.18),
-                        blurRadius: 28,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Header with glowing icon and close button
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 20, 14, 12),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    primary,
-                                    primary.withValues(alpha: 0.75),
-                                  ],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: primary.withValues(alpha: 0.40),
-                                    blurRadius: 16,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: const Center(
-                                child: Icon(
-                                  Icons.rocket_launch_rounded,
-                                  color: Colors.white,
-                                  size: 24,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.green.withValues(alpha: 0.16),
-                                      borderRadius: BorderRadius.circular(100),
-                                      border: Border.all(
-                                        color: Colors.green.withValues(alpha: 0.40),
-                                      ),
-                                    ),
-                                    child: const Text(
-                                      'NEW UPDATE AVAILABLE',
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: 0.6,
-                                        color: Colors.green,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    release.title.isNotEmpty
-                                        ? release.title
-                                        : 'Watcher ${release.tagName}',
-                                    style: TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -0.3,
-                                      color: colors.onSurface,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              icon: Icon(
-                                Icons.close_rounded,
-                                color: colors.onSurfaceVariant,
-                                size: 22,
-                              ),
-                              onPressed: () => Navigator.pop(context),
-                              tooltip: 'Dismiss',
-                            ),
-                          ],
+          elevation: 0,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          child: AppDepthScope.flat(
+            child: Container(
+              constraints: BoxConstraints(
+                maxWidth: maxWidth,
+                maxHeight: maxHeight,
+              ),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(AppShapes.dialog),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 14, 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ExpressivePolygonBadge(
+                          icon: Icons.rocket_launch_rounded,
+                          color: colors.onPrimaryContainer,
+                          backgroundColor: colors.primaryContainer,
+                          polygon: ExpressivePolygon.sunny,
+                          size: 48,
+                          iconSize: 22,
                         ),
-                      ),
-
-                      Divider(
-                        height: 1,
-                        color: colors.outline.withValues(alpha: 0.10),
-                      ),
-
-                      // Scrollable content
-                      Flexible(
-                        child: SingleChildScrollView(
-                          physics: const BouncingScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                        const SizedBox(width: 14),
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Version comparison pill
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 11,
+                                  horizontal: 9,
+                                  vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: colors.onSurface.withValues(alpha: 0.04),
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: colors.outline.withValues(alpha: 0.08),
+                                  color: colors.secondaryContainer,
+                                  borderRadius: BorderRadius.circular(
+                                    AppShapes.pill,
                                   ),
                                 ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'INSTALLED',
-                                            style: TextStyle(
-                                              fontSize: 9.5,
-                                              fontWeight: FontWeight.w700,
-                                              letterSpacing: 0.4,
-                                              color: colors.onSurfaceVariant,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            widget.currentVersion,
-                                            style: TextStyle(
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: colors.onSurface,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Icon(
-                                      Icons.arrow_forward_rounded,
-                                      size: 18,
-                                      color: primary,
-                                    ),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.end,
-                                        children: [
-                                          Text(
-                                            'NEW VERSION',
-                                            style: TextStyle(
-                                              fontSize: 9.5,
-                                              fontWeight: FontWeight.w700,
-                                              letterSpacing: 0.4,
-                                              color: primary,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            release.tagName,
-                                            style: TextStyle(
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w800,
-                                              color: primary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              const SizedBox(height: 12),
-
-                              // Meta badges
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  if (release.publishedAt != null)
-                                    _PopupChip(
-                                      icon: Icons.calendar_today_rounded,
-                                      label: _formatDate(release.publishedAt),
-                                      color: colors.onSurfaceVariant,
-                                    ),
-                                  if (release.formattedApkSize.isNotEmpty)
-                                    _PopupChip(
-                                      icon: Icons.data_usage_rounded,
-                                      label: release.formattedApkSize,
-                                      color: primary,
-                                    ),
-                                  if (release.downloadCount > 0)
-                                    _PopupChip(
-                                      icon: Icons.download_rounded,
-                                      label: '${release.downloadCount} downloads',
-                                      color: Colors.green,
-                                    ),
-                                ],
-                              ),
-
-                              // Release notes section
-                              if (release.releaseNotes.isNotEmpty) ...[
-                                const SizedBox(height: 16),
-                                Text(
-                                  'What\'s New',
+                                child: Text(
+                                  'NEW UPDATE AVAILABLE',
                                   style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w800,
-                                    color: colors.onSurface,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Container(
-                                  constraints:
-                                      const BoxConstraints(maxHeight: 160),
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: colors.onSurface.withValues(alpha: 0.035),
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(
-                                      color: colors.outline.withValues(alpha: 0.08),
-                                    ),
-                                  ),
-                                  child: SingleChildScrollView(
-                                    physics: const BouncingScrollPhysics(),
-                                    child: Text(
-                                      release.releaseNotes,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        height: 1.45,
-                                        color: colors.onSurface.withValues(alpha: 0.85),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-
-                              const SizedBox(height: 20),
-
-                              // Action Buttons
-                              SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton.icon(
-                                  onPressed: () {
-                                    _launchUrl(release.directDownloadUrl);
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 14,
-                                    ),
-                                    backgroundColor: primary,
-                                    foregroundColor: colors.onPrimary,
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius:
-                                          BorderRadius.circular(16),
-                                    ),
-                                  ),
-                                  icon: const Icon(
-                                    Icons.download_rounded,
-                                    size: 20,
-                                  ),
-                                  label: Text(
-                                    'Download APK (${release.tagName})',
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                                    fontSize: AppTextSize.micro,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.6,
+                                    color: colors.onSecondaryContainer,
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 9),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: OutlinedButton.icon(
-                                      onPressed: () {
-                                        _launchUrl(release.releasePageUrl);
-                                      },
-                                      style: OutlinedButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 12,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                        ),
-                                      ),
-                                      icon: const Icon(
-                                        Icons.open_in_new_rounded,
-                                        size: 16,
-                                      ),
-                                      label: const Text(
-                                        'GitHub Release',
-                                        style: TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: TextButton(
-                                      onPressed: () => Navigator.pop(context),
-                                      style: TextButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 12,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                        ),
-                                      ),
-                                      child: Text(
-                                        'Later',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          color: colors.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                              const SizedBox(height: 5),
+                              Text(
+                                release.title.isNotEmpty
+                                    ? release.title
+                                    : 'Watcher ${release.tagName}',
+                                style: TextStyle(
+                                  fontSize: AppTextSize.bodyLarge,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.3,
+                                  color: colors.onSurface,
+                                ),
                               ),
                             ],
                           ),
                         ),
-                      ),
-                    ],
+                        IconButton(
+                          style: IconButton.styleFrom(
+                            backgroundColor: colors.surfaceContainerLowest,
+                            shape: const CircleBorder(),
+                            minimumSize: const Size(40, 40),
+                          ),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            color: colors.onSurfaceVariant,
+                            size: 20,
+                          ),
+                          onPressed: () => Navigator.pop(context),
+                          tooltip: 'Dismiss',
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+
+                  Divider(height: 1, color: colors.surfaceContainerHighest),
+
+                  Flexible(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.surfaceContainerLowest,
+                              borderRadius: BorderRadius.circular(
+                                AppShapes.row,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'INSTALLED',
+                                        style: TextStyle(
+                                          fontSize: AppTextSize.micro,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 0.4,
+                                          color: colors.onSurfaceVariant,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        widget.currentVersion,
+                                        style: TextStyle(
+                                          fontSize: AppTextSize.compact,
+                                          fontWeight: FontWeight.w700,
+                                          fontFeatures: const <FontFeature>[
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                          color: colors.onSurface,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 18,
+                                  color: primary,
+                                ),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        'NEW VERSION',
+                                        style: TextStyle(
+                                          fontSize: AppTextSize.micro,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 0.4,
+                                          color: primary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        release.tagName,
+                                        style: TextStyle(
+                                          fontSize: AppTextSize.compact,
+                                          fontWeight: FontWeight.w800,
+                                          fontFeatures: const <FontFeature>[
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                          color: primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 12),
+
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              if (release.publishedAt != null)
+                                _PopupChip(
+                                  icon: Icons.calendar_today_rounded,
+                                  label: _formatDate(release.publishedAt),
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              if (release.formattedApkSize.isNotEmpty)
+                                _PopupChip(
+                                  icon: Icons.data_usage_rounded,
+                                  label: release.formattedApkSize,
+                                  color: primary,
+                                ),
+                              if (release.downloadCount > 0)
+                                _PopupChip(
+                                  icon: Icons.download_rounded,
+                                  label: '${release.downloadCount} downloads',
+                                  color: AppColors.success(
+                                    Theme.of(context).brightness,
+                                  ),
+                                ),
+                            ],
+                          ),
+
+                          if (release.releaseNotes.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            Text(
+                              'WHAT\'S NEW',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.0,
+                                color: primary,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              constraints: const BoxConstraints(maxHeight: 160),
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: colors.surfaceContainerLowest,
+                                borderRadius: BorderRadius.circular(
+                                  AppShapes.row,
+                                ),
+                              ),
+                              child: SingleChildScrollView(
+                                physics: const BouncingScrollPhysics(),
+                                child: Text(
+                                  release.releaseNotes,
+                                  style: TextStyle(
+                                    fontSize: AppTextSize.small,
+                                    height: 1.45,
+                                    color: colors.onSurface,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+
+                          const SizedBox(height: 20),
+
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: () {
+                                _launchUrl(release.directDownloadUrl);
+                              },
+                              style: FilledButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
+                                shape: const StadiumBorder(),
+                              ),
+                              icon: const Icon(
+                                Icons.download_rounded,
+                                size: 20,
+                              ),
+                              label: Text(
+                                'Download APK (${release.tagName})',
+                                style: const TextStyle(
+                                  fontSize: AppTextSize.body,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 9),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    _launchUrl(release.releasePageUrl);
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
+                                    shape: const StadiumBorder(),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.open_in_new_rounded,
+                                    size: 16,
+                                  ),
+                                  label: const Text(
+                                    'GitHub Release',
+                                    style: TextStyle(
+                                      fontSize: AppTextSize.small,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: TextButton(
+                                  onPressed: () => Navigator.pop(context),
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
+                                    shape: const StadiumBorder(),
+                                  ),
+                                  child: Text(
+                                    'Later',
+                                    style: TextStyle(
+                                      fontSize: AppTextSize.compact,
+                                      fontWeight: FontWeight.w600,
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -513,12 +464,12 @@ class _PopupChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.18)),
+        color: colors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppShapes.pill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -528,8 +479,9 @@ class _PopupChip extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: AppTextSize.caption,
               fontWeight: FontWeight.w600,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
               color: color,
             ),
           ),

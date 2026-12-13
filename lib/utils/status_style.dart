@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+
 class StatusStyle {
   static const statuses = <String>[
     'Watching',
@@ -9,22 +11,24 @@ class StatusStyle {
     'Plan to Watch',
   ];
 
-  static Color color(String status) {
-    switch (status) {
-      case 'Watching':
-        return const Color(0xFF2499E8);
-      case 'Completed':
-        return const Color(0xFF4CAF59);
-      case 'On Hold':
-        return const Color(0xFFFF9800);
-      case 'Dropped':
-        return const Color(0xFFFF4D4F);
-      case 'Plan to Watch':
-        return const Color(0xFFA824B7);
-      case 'All':
-      default:
-        return const Color(0xFF6E54A5);
-    }
+  static Color color(
+    String status, [
+    Brightness brightness = Brightness.light,
+  ]) {
+    return AppColors.status(status, brightness);
+  }
+
+  static Color pillBackground(
+    String status,
+    ColorScheme scheme,
+    Brightness brightness,
+  ) {
+    final fg = color(status, brightness);
+    final isDark = brightness == Brightness.dark;
+    return Color.alphaBlend(
+      fg.withValues(alpha: isDark ? 0.14 : 0.12),
+      isDark ? scheme.surfaceContainerLowest : scheme.surfaceContainerLow,
+    );
   }
 
   static IconData icon(String status) {

@@ -1,30 +1,42 @@
 import 'package:flutter/material.dart';
 
-import 'app_backdrop.dart';
+import '../theme/app_motion.dart';
+import '../theme/app_shapes.dart';
 import 'expressive_motion.dart';
+import '../theme/app_colors.dart';
 
 class GlassContainer extends StatefulWidget {
   final Widget child;
   final double borderRadius;
+  final BorderRadiusGeometry? customBorderRadius;
   final EdgeInsetsGeometry? padding;
   final EdgeInsetsGeometry? margin;
   final double blur;
   final double? opacity; // Kept for API compatibility with existing callers
-  final Color? borderColor;
-  final List<BoxShadow>? boxShadow;
+  final Color?
+  borderColor; // Kept for API compatibility; flat borderless spec ignores default borders
+  final Color? backgroundColor;
+  final List<BoxShadow>? boxShadow; // Ignored; depth comes from AppDepth
   final VoidCallback? onTap;
+
+  /// Draws the card shadow + hairline edge. Forced off inside an
+  /// [AppDepthScope.flat] subtree (bottom sheets, dialogs).
+  final bool elevated;
 
   const GlassContainer({
     super.key,
     required this.child,
     this.borderRadius = 24,
+    this.customBorderRadius,
     this.padding,
     this.margin,
     this.blur = 0,
     this.opacity,
     this.borderColor,
+    this.backgroundColor,
     this.boxShadow,
     this.onTap,
+    this.elevated = true,
   });
 
   @override
@@ -43,74 +55,73 @@ class _GlassContainerState extends State<GlassContainer> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final isOled = theme.extension<AppBackdropTheme>()?.isOled ?? false;
 
-    final double effectiveRadius = (widget.onTap != null && _pressed)
-        ? (widget.borderRadius - 8).clamp(12.0, widget.borderRadius)
-        : widget.borderRadius;
+    final BorderRadiusGeometry resolvedRadius =
+        widget.customBorderRadius ??
+        BorderRadius.circular(
+          (widget.onTap != null && _pressed)
+              ? (widget.borderRadius - 6).clamp(12.0, widget.borderRadius)
+              : widget.borderRadius,
+        );
 
-    final Color surfaceColor = isDark
-        ? (isOled ? const Color(0xFF141824) : scheme.surfaceContainerLow)
-        : scheme.surfaceContainerLowest.withValues(alpha: 0.94);
-
-    final Color border =
-        widget.borderColor ??
-        scheme.outlineVariant.withValues(alpha: isDark ? 0.22 : 0.26);
-
-    Widget content = AnimatedContainer(
-      duration: ExpressiveMotion.duration(
-        context,
-        const Duration(milliseconds: 140),
-      ),
-      curve: ExpressiveMotion.standardCurve,
-      padding: widget.padding,
-      margin: widget.margin,
-      decoration: BoxDecoration(
-        color: surfaceColor,
-        borderRadius: BorderRadius.circular(effectiveRadius),
-        border: Border.all(color: border, width: 1),
-        boxShadow:
-            widget.boxShadow ??
-            <BoxShadow>[
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.04),
-                blurRadius: 12,
-                spreadRadius: 0,
-                offset: const Offset(0, 3),
-              ),
-            ],
-      ),
-      child: widget.child,
+    final Color surfaceColor =
+        widget.backgroundColor ?? scheme.surfaceContainerLowest;
+    final bool elevated = widget.elevated && !AppDepthScope.isFlat(context);
+    final BoxDecoration decoration = AppDepth.cardDecoration(
+      color: surfaceColor,
+      borderRadius: resolvedRadius,
+      brightness: theme.brightness,
+      elevated: elevated,
+    );
+    final Duration shapeDuration = ExpressiveMotion.duration(
+      context,
+      AppMotion.press,
     );
 
-    if (widget.onTap != null) {
-      return Listener(
+    if (widget.onTap == null) {
+      return AnimatedContainer(
+        duration: shapeDuration,
+        curve: ExpressiveMotion.standardCurve,
+        padding: widget.padding,
+        margin: widget.margin,
+        decoration: decoration,
+        child: widget.child,
+      );
+    }
+
+    // The ink lives INSIDE the decorated box so the ripple is drawn on top of
+    // the card fill instead of being hidden underneath it.
+    return MergeSemantics(
+      child: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (_) => _setPressed(true),
         onPointerUp: (_) => _setPressed(false),
         onPointerCancel: (_) => _setPressed(false),
         child: AnimatedScale(
-          scale: _pressed ? 0.98 : 1.0,
-          duration: ExpressiveMotion.duration(
-            context,
-            const Duration(milliseconds: 120),
-          ),
+          scale: _pressed ? AppMotion.pressScale : 1.0,
+          duration: ExpressiveMotion.duration(context, AppMotion.press),
           curve: ExpressiveMotion.standardCurve,
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(effectiveRadius),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(effectiveRadius),
-              onTap: widget.onTap,
-              child: content,
+          child: AnimatedContainer(
+            duration: shapeDuration,
+            curve: ExpressiveMotion.standardCurve,
+            margin: widget.margin,
+            decoration: decoration,
+            child: Material(
+              type: MaterialType.transparency,
+              borderRadius: resolvedRadius,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: widget.onTap,
+                child: Padding(
+                  padding: widget.padding ?? EdgeInsets.zero,
+                  child: widget.child,
+                ),
+              ),
             ),
           ),
         ),
-      );
-    }
-
-    return content;
+      ),
+    );
   }
 }
 
@@ -166,15 +177,10 @@ class _GlassSkeletonState extends State<GlassSkeleton>
           width: widget.width,
           height: widget.height,
           decoration: BoxDecoration(
-            color: (isDark ? Colors.white : Colors.black).withValues(
+            color: (isDark ? AppColors.white : AppColors.black).withValues(
               alpha: _opacityAnimation.value,
             ),
             borderRadius: BorderRadius.circular(widget.borderRadius),
-            border: Border.all(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.1)
-                  : Colors.black.withValues(alpha: 0.05),
-            ),
           ),
         );
       },
@@ -190,11 +196,11 @@ class ShowRowSkeleton extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: GlassContainer(
-        borderRadius: 16,
+        borderRadius: AppShapes.lg,
         padding: const EdgeInsets.all(10),
         child: Row(
           children: const [
-            GlassSkeleton(width: 80, height: 115, borderRadius: 12),
+            GlassSkeleton(width: 80, height: 115, borderRadius: AppShapes.md),
             SizedBox(width: 12),
             Expanded(
               child: Column(

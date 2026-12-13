@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../models/show.dart';
@@ -6,6 +7,9 @@ import '../providers/show_provider.dart';
 import '../utils/status_style.dart';
 import '../widgets/ambient_background.dart';
 import '../widgets/glass_container.dart';
+import '../widgets/section_header.dart';
+import '../theme/app_text.dart';
+import '../theme/app_shapes.dart';
 
 class AddEditShowScreen extends StatefulWidget {
   final Show? initialShow;
@@ -29,6 +33,12 @@ class _AddEditShowScreenState extends State<AddEditShowScreen> {
   late double _rating;
   late int _season;
   late int _episode;
+  bool _isSaving = false;
+
+  String _cleanOptional(String? value) {
+    final trimmed = value?.trim() ?? '';
+    return trimmed == 'N/A' ? '' : trimmed;
+  }
 
   @override
   void initState() {
@@ -38,72 +48,91 @@ class _AddEditShowScreenState extends State<AddEditShowScreen> {
     _type = show?.type ?? 'Series';
     _status = show?.status ?? 'Plan to Watch';
     _posterUrl = show?.posterUrl ?? '';
-    _genre = show?.genre ?? '';
-    _plot = show?.plot ?? '';
+    _genre = _cleanOptional(show?.genre);
+    _plot = _cleanOptional(show?.plot);
     _rating = show?.rating ?? 0.0;
-    _season = show?.currentSeason ?? 1;
-    _episode = show?.currentEpisode ?? 0;
+    _season = (show?.currentSeason ?? 1).clamp(1, 999);
+    _episode = (show?.currentEpisode ?? 0).clamp(0, 9999);
   }
 
   Future<void> _save() async {
+    if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
     _formKey.currentState!.save();
 
-    final provider = context.read<ShowProvider>();
-    final isEditing = widget.initialShow != null;
-    final now = DateTime.now();
+    setState(() => _isSaving = true);
 
-    final Show show;
-    if (isEditing) {
-      show = widget.initialShow!.copyWith(
-        title: _title.trim(),
-        type: _type,
-        status: _status,
-        posterUrl: _posterUrl.trim(),
-        genre: _genre.trim(),
-        plot: _plot.trim(),
-        rating: _rating,
-        currentSeason: _season,
-        currentEpisode: _episode,
-        updatedAt: now,
-      );
-    } else {
-      final baseShow = Show.fromSearchResult(<String, dynamic>{
-        'imdbID': now.millisecondsSinceEpoch.toString(),
-        'Title': _title.trim(),
-        'Type': _type.toLowerCase(),
-        'Poster': _posterUrl.trim(),
-        'Year': '',
-      });
+    try {
+      final provider = context.read<ShowProvider>();
+      final isEditing = widget.initialShow != null;
+      final now = DateTime.now();
 
-      show = baseShow.copyWith(
-        title: _title.trim(),
-        type: _type,
-        status: _status,
-        posterUrl: _posterUrl.trim(),
-        genre: _genre.trim(),
-        plot: _plot.trim(),
-        rating: _rating,
-        currentSeason: _season,
-        currentEpisode: _episode,
-        createdAt: now,
-        updatedAt: now,
-      );
+      final safeSeason = _season < 1 ? 1 : _season;
+      final safeEpisode = _episode < 0 ? 0 : _episode;
+      final safeRating = _rating.clamp(0.0, 10.0).toDouble();
+
+      final Show show;
+      if (isEditing) {
+        final updatedProgress = Map<int, int>.from(
+          widget.initialShow!.seasonProgress,
+        )..[safeSeason] = safeEpisode;
+
+        show = widget.initialShow!.copyWith(
+          title: _title.trim(),
+          type: _type,
+          status: _status,
+          posterUrl: _posterUrl.trim(),
+          genre: _genre.trim(),
+          plot: _plot.trim(),
+          rating: safeRating,
+          currentSeason: safeSeason,
+          currentEpisode: safeEpisode,
+          seasonProgress: updatedProgress,
+          updatedAt: now,
+        );
+      } else {
+        final baseShow = Show.fromSearchResult(<String, dynamic>{
+          'imdbID': now.millisecondsSinceEpoch.toString(),
+          'Title': _title.trim(),
+          'Type': _type.toLowerCase(),
+          'Poster': _posterUrl.trim(),
+          'Year': '',
+        });
+
+        show = baseShow.copyWith(
+          title: _title.trim(),
+          type: _type,
+          status: _status,
+          posterUrl: _posterUrl.trim(),
+          genre: _genre.trim(),
+          plot: _plot.trim(),
+          rating: safeRating,
+          currentSeason: safeSeason,
+          currentEpisode: safeEpisode,
+          seasonProgress: _type == 'Series'
+              ? <int, int>{safeSeason: safeEpisode}
+              : const <int, int>{},
+          createdAt: now,
+          updatedAt: now,
+        );
+      }
+
+      if (isEditing) {
+        await provider.updateShow(show);
+      } else {
+        await provider.addShow(show);
+      }
+
+      if (mounted) Navigator.pop(context, true);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
-
-    if (isEditing) {
-      await provider.updateShow(show);
-    } else {
-      await provider.addShow(show);
-    }
-
-    if (mounted) Navigator.pop(context, true);
   }
 
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.initialShow != null;
-    final primary = Theme.of(context).colorScheme.primary;
+    final bottomPadding = MediaQuery.paddingOf(context).bottom;
 
     return AmbientBackground(
       child: Scaffold(
@@ -116,7 +145,7 @@ class _AddEditShowScreenState extends State<AddEditShowScreen> {
           title: Text(isEditing ? 'Edit Title' : 'Add Custom Title'),
           actions: <Widget>[
             TextButton.icon(
-              onPressed: _save,
+              onPressed: _isSaving ? null : _save,
               icon: const Icon(Icons.check_rounded, size: 20),
               label: const Text(
                 'Save',
@@ -128,39 +157,39 @@ class _AddEditShowScreenState extends State<AddEditShowScreen> {
         body: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 32 + bottomPadding),
             children: <Widget>[
               GlassContainer(
-                borderRadius: 20,
+                borderRadius: AppShapes.card,
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(
-                      'Format Type',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: primary,
-                      ),
+                    const SectionHeader(
+                      title: 'Format Type',
+                      padding: EdgeInsets.zero,
                     ),
-                    const SizedBox(height: 8),
-                    SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(
-                          value: 'Series',
-                          label: Text('TV Series'),
-                          icon: Icon(Icons.tv_rounded),
-                        ),
-                        ButtonSegment(
-                          value: 'Movie',
-                          label: Text('Movie'),
-                          icon: Icon(Icons.movie_rounded),
-                        ),
-                      ],
-                      selected: {_type},
-                      onSelectionChanged: (set) =>
-                          setState(() => _type = set.first),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<String>(
+                        expandedInsets: EdgeInsets.zero,
+                        segments: const [
+                          ButtonSegment(
+                            value: 'Series',
+                            label: Text('TV Series'),
+                            icon: Icon(Icons.tv_rounded),
+                          ),
+                          ButtonSegment(
+                            value: 'Movie',
+                            label: Text('Movie'),
+                            icon: Icon(Icons.movie_rounded),
+                          ),
+                        ],
+                        selected: {_type},
+                        onSelectionChanged: (set) =>
+                            setState(() => _type = set.first),
+                      ),
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -188,22 +217,22 @@ class _AddEditShowScreenState extends State<AddEditShowScreen> {
               ),
               const SizedBox(height: 16),
               GlassContainer(
-                borderRadius: 20,
+                borderRadius: AppShapes.card,
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(
-                      'Status & Progress',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: primary,
-                      ),
+                    const SectionHeader(
+                      title: 'Status & Progress',
+                      padding: EdgeInsets.zero,
                     ),
                     const SizedBox(height: 10),
                     DropdownButtonFormField<String>(
                       initialValue: _status,
+                      dropdownColor: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(AppShapes.row),
                       decoration: const InputDecoration(
                         labelText: 'Watch Status',
                       ),
@@ -222,9 +251,24 @@ class _AddEditShowScreenState extends State<AddEditShowScreen> {
                             child: TextFormField(
                               initialValue: '$_season',
                               keyboardType: TextInputType.number,
+                              inputFormatters: <TextInputFormatter>[
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              style: const TextStyle(
+                                fontFeatures: <FontFeature>[
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                               decoration: const InputDecoration(
                                 labelText: 'Current Season',
                               ),
+                              validator: (val) {
+                                final parsed = int.tryParse(val ?? '');
+                                if (parsed == null || parsed < 1) {
+                                  return 'Min 1';
+                                }
+                                return null;
+                              },
                               onSaved: (val) =>
                                   _season = int.tryParse(val ?? '1') ?? 1,
                             ),
@@ -234,9 +278,24 @@ class _AddEditShowScreenState extends State<AddEditShowScreen> {
                             child: TextFormField(
                               initialValue: '$_episode',
                               keyboardType: TextInputType.number,
+                              inputFormatters: <TextInputFormatter>[
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              style: const TextStyle(
+                                fontFeatures: <FontFeature>[
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                               decoration: const InputDecoration(
                                 labelText: 'Watched Episode',
                               ),
+                              validator: (val) {
+                                final parsed = int.tryParse(val ?? '');
+                                if (parsed == null || parsed < 0) {
+                                  return 'Min 0';
+                                }
+                                return null;
+                              },
                               onSaved: (val) =>
                                   _episode = int.tryParse(val ?? '0') ?? 0,
                             ),
@@ -249,18 +308,14 @@ class _AddEditShowScreenState extends State<AddEditShowScreen> {
               ),
               const SizedBox(height: 16),
               GlassContainer(
-                borderRadius: 20,
+                borderRadius: AppShapes.card,
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(
-                      'Additional Details',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: primary,
-                      ),
+                    const SectionHeader(
+                      title: 'Additional Details',
+                      padding: EdgeInsets.zero,
                     ),
                     const SizedBox(height: 10),
                     TextFormField(
@@ -277,10 +332,27 @@ class _AddEditShowScreenState extends State<AddEditShowScreen> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
+                      inputFormatters: <TextInputFormatter>[
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                      ],
+                      style: const TextStyle(
+                        fontFeatures: <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
                       decoration: const InputDecoration(
                         labelText: 'Rating (0 - 10)',
                         hintText: '8.5',
                       ),
+                      validator: (val) {
+                        final text = (val ?? '').trim();
+                        if (text.isEmpty) return null;
+                        final parsed = double.tryParse(text);
+                        if (parsed == null || parsed < 0 || parsed > 10) {
+                          return '0.0 - 10.0';
+                        }
+                        return null;
+                      },
                       onSaved: (val) =>
                           _rating = double.tryParse(val ?? '0') ?? 0.0,
                     ),
@@ -302,12 +374,12 @@ class _AddEditShowScreenState extends State<AddEditShowScreen> {
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                onPressed: _save,
+                onPressed: _isSaving ? null : _save,
                 icon: const Icon(Icons.save_rounded),
                 label: Text(
                   isEditing ? 'Save Changes' : 'Add to Watchlist',
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: AppTextSize.body,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

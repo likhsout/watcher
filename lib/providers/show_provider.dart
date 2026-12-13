@@ -172,7 +172,9 @@ class ShowProvider with ChangeNotifier {
     }
 
     if (_selectedTag != null && _selectedTag!.isNotEmpty) {
-      filtered = filtered.where((show) => show.customTags.contains(_selectedTag));
+      filtered = filtered.where(
+        (show) => show.customTags.contains(_selectedTag),
+      );
     }
 
     final query = _searchQuery.trim().toLowerCase();
@@ -1039,8 +1041,7 @@ class ShowProvider with ChangeNotifier {
         return;
       }
 
-      final shouldMarkAsWatched =
-          status == 'Watching' || status == 'Completed';
+      final shouldMarkAsWatched = status == 'Watching' || status == 'Completed';
 
       await _updateShowLocked(
         latest.copyWith(
@@ -1918,7 +1919,9 @@ class ShowProvider with ChangeNotifier {
             lastWatchedAt: DateTime.now(),
           );
 
-          final completedProgress = Map<int, int>.from(completed.seasonProgress);
+          final completedProgress = Map<int, int>.from(
+            completed.seasonProgress,
+          );
 
           completedProgress[season] = limit;
 
@@ -2201,7 +2204,10 @@ class ShowProvider with ChangeNotifier {
       );
 
       await _updateShowLocked(
-        latest.copyWith(movieReminderEnabled: true, movieReleaseDate: targetDate),
+        latest.copyWith(
+          movieReminderEnabled: true,
+          movieReleaseDate: targetDate,
+        ),
       );
 
       return scheduled
@@ -2209,7 +2215,6 @@ class ShowProvider with ChangeNotifier {
           : EpisodeReminderResult.enabledWaitingForEpisode;
     });
   }
-
 
   // ==========================================================
   // HOME SILENT SERIES SYNC
@@ -2784,7 +2789,6 @@ class ShowProvider with ChangeNotifier {
     }
   }
 
-
   Future<int> mergeShows(List<Show> newShows) {
     return _serial(() async {
       int addedCount = 0;
@@ -2842,7 +2846,6 @@ class ShowProvider with ChangeNotifier {
       return addedCount;
     });
   }
-
 
   // ==========================================================
   // MULTI-DEVICE CLOUD SYNC
@@ -3007,7 +3010,9 @@ class ShowProvider with ChangeNotifier {
           _deletedShowTombstones[id] = date.toUtc();
         }
       });
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('ShowProvider._loadDeletedShowTombstones: $e');
+    }
   }
 
   Future<void> _saveDeletedShowTombstones(SharedPreferences prefs) async {
